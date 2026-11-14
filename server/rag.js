@@ -1,6 +1,6 @@
 // RAG: вопрос → поиск фрагментов НПА → ответ GigaChat строго по фрагментам со ссылками [n].
 // Если LLM недоступна — режим цитат: наиболее релевантные предложения из найденных норм.
-import { search, expand, sourceChunks, lawRefs, chunksByRef, hitsByIds } from './search.js';
+import { search, candidateDocs, expand, sourceChunks, lawRefs, chunksByRef, hitsByIds } from './search.js';
 import { CATALOG } from './catalog.js';
 import { embedOne, dot } from './embed.js';
 import * as giga from './gigachat.js';
@@ -81,8 +81,8 @@ function extractive(question, hits) {
 // reqs — применимые к компании требования (для привязки ответа к пункту чек-листа и персонализации поиска)
 export async function ask(company, profile, reqs, question) {
   const t0 = Date.now(), qx = expand(question);
-  // план поиска и эмбеддинг вопроса считаются одновременно; план заодно привязывает вопрос к пункту чек-листа
-  const [qEmb, pl] = await Promise.all([embedOne(qx, 'query'), planner.plan(question, reqs)]);
+  // план поиска заодно привязывает вопрос к пункту чек-листа; на большой базе модель выбирает из актов-кандидатов
+  const qEmb = await embedOne(qx, 'query'), pl = await planner.plan(question, reqs, { candidates: candidateDocs(question, qEmb, planner.MAX_LIST) });
   const boostDocs = new Set(reqs.map(r => r.doc).filter(Boolean)), fineQ = FINE_Q.test(question) || pl.fine, stages = { plan: Date.now() - t0 };
   let hits = await search(question, { k: pl.k, boostDocs, qEmb, plan: pl });
   // вопрос не по теме базы: ни один фрагмент не близок по смыслу — не выдаём случайные цитаты

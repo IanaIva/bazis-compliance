@@ -7,6 +7,7 @@ import * as judge from './judge.js';
 import { allDocs, refDocs } from './search.js';
 
 export const enabled = () => judge.enabled();
+export const MAX_LIST = 40;
 const FINE_Q = /штраф|ответственност|наказан|санкци|грозит|оштраф|что будет (?:за|если)|чем (?:это )?чревато|чем (?:я |мы )?риску/i;
 const esc = s => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const B = '(?<![а-яёa-z\\d])', E = '(?![а-яёa-z\\d])';
@@ -59,7 +60,10 @@ const docLine = d => d.short + (/[«(]/.test(d.short) ? '' : (t => t ? ` — ${t
 export async function plan(question, reqs = [], opts) {
   const base = regexPlan(question);
   if (!opts?.chat && !enabled()) return base;
-  const docs = allDocs().filter(d => !d.edition_note).slice(0, 60);
+  // модели показывается не больше MAX_LIST актов: вся база, пока она мала, иначе — названные в вопросе акты,
+  // кандидаты по близости к вопросу (opts.candidates, см. candidateDocs в search.js) и КоАП для вопросов об ответственности
+  const live = allDocs().filter(d => !d.edition_note), byCode = new Map(live.map(d => [d.code, d]));
+  const docs = live.length <= MAX_LIST ? live : [...new Set([...base.docs, ...(opts?.candidates || []).slice(0, MAX_LIST - 4), 'koap'])].map(c => byCode.get(c)).filter(Boolean).slice(0, MAX_LIST);
   const list = reqs.map((r, i) => `${i + 1}. ${r.s}: ${r.t}`).join('\n') || '(пусто)';
   try {
     const a = await judge.askJson(`Вопрос владельца бизнеса: «${question.slice(0, 500)}»\n\nТребования из чек-листа компании:\n${list}\n\n`

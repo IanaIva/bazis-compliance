@@ -44,6 +44,22 @@ const K = 40;
 const WT = { vec: 1, lex: 1, scopedVec: 1, scopedLex: .5, query: .5, art: 4 };
 const SCOPED_K = 8;
 const lexIds = (text, limit) => { const fq = ftsQuery(text); return fq ? q.all(`SELECT rowid id FROM fts_chunks WHERE fts_chunks MATCH ? ORDER BY rank LIMIT ${+limit}`, fq).map(r => r.id) : []; };
+// лексический поиск внутри одного акта (на большой базе фрагменты нужного акта могут не попасть в общий топ)
+const lexIdsIn = (text, docId, limit) => { const fq = ftsQuery(text); return fq ? q.all(`SELECT rowid id FROM fts_chunks WHERE fts_chunks MATCH ? AND rowid IN (SELECT id FROM chunks WHERE doc_id = ?) ORDER BY rank LIMIT ${+limit}`, fq, docId).map(r => r.id) : []; };
+
+// Акты-кандидаты для плана поиска. Когда актов в базе больше, чем помещается в запрос к модели, ей показывают не весь
+// список, а n актов, фрагменты которых ближе всего к вопросу (по смыслу и по словам). Возвращает коды актов по убыванию
+// близости либо null, если база мала и модель может увидеть её целиком.
+export function candidateDocs(query, qEmb, n = 40, force = false) {
+  init(); if (!force && docMap().size <= n) return null;
+  const KC = 150, score = new Map(), seen = new Map();
+  // от каждого акта в каждом источнике считаются три лучших фрагмента — иначе длинные кодексы вытесняют короткие акты
+  const add = rows => rows.forEach(([docId], rank) => { const c = seen.get(docId) || 0; if (c >= 3) return; seen.set(docId, c + 1); score.set(docId, (score.get(docId) || 0) + 1 / (60 + rank)); });
+  add(q.all(`SELECT chunk_id id, doc_id FROM vec_chunks WHERE embedding MATCH ? AND k = ${KC}`, vecBlob(qEmb)).map(r => [Number(r.doc_id)])); seen.clear();
+  const ids = lexIds(expand(query), KC);
+  if (ids.length) { const docOf = new Map(q.all(`SELECT id, doc_id FROM chunks WHERE id IN (${ids.join(',')})`).map(r => [r.id, r.doc_id])); add(ids.map(id => [docOf.get(id)])); }
+  return [...score].sort((a, b) => b[1] - a[1]).map(([id]) => docMap().get(id)).filter(d => d && !d.edition_note).slice(0, n).map(d => d.code);
+}
 // boostDocs — коды актов, на которые ссылаются применимые к компании требования (персонализация выдачи).
 // plan — план поиска (server/planner.js): { docs: коды актов, arts: [{ doc, ref }], queries: уточняющие запросы }.
 export async function search(query, { k = 8, boostDocs = null, qEmb = null, plan = null } = {}) {
@@ -51,14 +67,13 @@ export async function search(query, { k = 8, boostDocs = null, qEmb = null, plan
   const qx = expand(query); qEmb ??= await embedOne(qx, 'query');
   const vec = q.all(`SELECT chunk_id id, distance FROM vec_chunks WHERE embedding MATCH ? AND k = ${K}`, vecBlob(qEmb)).map(r => [r.id, 1 - r.distance]);
   const targets = (plan?.docs || []).map(docByCode).filter(Boolean).slice(0, 3), queries = (plan?.queries || []).slice(0, 3);
-  const lexAll = lexIds(qx, targets.length ? 400 : K);
+  const lexAll = lexIds(qx, K);
   const fused = new Map(), add = (ids, w) => ids.forEach((id, rank) => fused.set(id, (fused.get(id) || 0) + w / (60 + rank)));
-  add(vec.map(r => r[0]), WT.vec); add(lexAll.slice(0, K), WT.lex);
+  add(vec.map(r => r[0]), WT.vec); add(lexAll, WT.lex);
   if (targets.length) {
-    const docOf = new Map(lexAll.length ? q.all(`SELECT id, doc_id FROM chunks WHERE id IN (${lexAll.join(',')})`).map(r => [r.id, r.doc_id]) : []);
     for (const d of targets) {
       add(q.all(`SELECT chunk_id id FROM vec_chunks WHERE embedding MATCH ? AND k = ${SCOPED_K} AND doc_id = ?`, vecBlob(qEmb), BigInt(d.id)).map(r => r.id), WT.scopedVec);
-      add(lexAll.filter(id => docOf.get(id) === d.id).slice(0, SCOPED_K), WT.scopedLex);
+      add(lexIdsIn(qx, d.id, SCOPED_K), WT.scopedLex);
     }
   }
   for (const x of queries) add(lexIds(expand(x), K), WT.query);
