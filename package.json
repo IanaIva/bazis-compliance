@@ -1,0 +1,30 @@
+{
+  "name": "bazis-compliance",
+  "version": "1.0.0",
+  "description": "Базис.Комплаенс — персональный перечень обязательных требований для МСП Москвы: классификатор применимости + RAG по базе НПА",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server/app.js",
+    "setup": "node scripts/setup.js",
+    "ingest": "node scripts/ingest.js",
+    "ingest:inbox": "node scripts/ingest.js --inbox-only",
+    "train": "node scripts/train.js",
+    "monitor": "node scripts/monitor.js",
+    "eval": "node scripts/eval-rag.js",
+    "test": "node --test tests/"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^3.7.0",
+    "cheerio": "^1.0.0",
+    "express": "^4.21.2",
+    "mammoth": "^1.9.0",
+    "multer": "^2.0.0",
+    "nodemailer": "^6.10.0",
+    "sqlite-vec": "^0.1.9",
+    "unpdf": "^0.12.1"
+  }
+}

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Администрирование — Базис.Комплаенс</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ui.css">
+</head>
+<body>
+<header class="top"><div><h1>Базис.Комплаенс<em>/</em></h1><div class="k">БАЗА НПА · КЛАССИФИКАТОР · МОНИТОРИНГ</div></div><nav><a href="/">← К требованиям</a></nav></header>
+<main class="wrap">
+  <div class="card"><h2>Состояние сервиса</h2><div class="kpi" id="kpi"></div><div class="msg" id="msg" role="status"></div></div>
+
+  <div class="card"><h2>Классификатор применимости</h2>
+    <p>Билинейная логистическая регрессия над эмбеддингами текста требования и признаками профиля компании. Обучается на парах «профиль × требование каталога», размеченных экспертными правилами; качество считается на требованиях, которых модель при обучении не видела (кросс-валидация по требованиям).</p>
+    <div class="kpi" id="mdl"></div>
+    <div class="acts"><button class="btn g" id="train" type="button">Переобучить</button></div></div>
+
+  <div class="card"><h2>Мониторинг изменений</h2>
+    <p>Раз в сутки сервис заново загружает редакции актов базы, сравнивает их по фрагментам и сверяется с новыми публикациями на publication.pravo.gov.ru. Компаниям, которых изменение касается, создаются уведомления.</p>
+    <div class="kpi" id="mon"></div>
+    <div class="acts"><button class="btn g" id="monFull" type="button">Проверить сейчас (полная сверка, 20–40 мин)</button><button class="btn g" id="monFast" type="button">Только новые публикации и сроки</button></div>
+    <h3>ПОСЛЕДНИЕ ИЗМЕНЕНИЯ РЕДАКЦИЙ</h3><table id="chg"></table></div>
+
+  <div class="card"><h2>База НПА</h2>
+    <p>Загрузите свои документы (PDF с текстовым слоем, DOCX, TXT, HTML) — они будут разбиты на статьи и пункты и появятся в поиске ИИ-юриста. Можно также положить файлы в папку <span class="mono">data/inbox</span> и выполнить <span class="mono">npm run ingest:inbox</span>.</p>
+    <form id="up" class="row" style="align-items:end"><label class="f">Файл<input type="file" id="file" accept=".pdf,.docx,.txt,.md,.html,.htm" style="margin-top:.35rem;font-size:.9rem"></label><label class="f">Название документа<small>необязательно</small><input type="text" id="title" maxlength="200" placeholder="как показывать в ссылках"></label></form>
+    <div class="acts"><button class="btn" id="upGo" type="button">Загрузить и проиндексировать</button></div>
+    <h3>ДОКУМЕНТЫ</h3><table id="docs"></table></div>
+
+  <div class="card"><h2>Последние вопросы ИИ-юристу</h2><table id="chats"></table></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const j = async (url, opt) => { const r = await fetch(url, opt); if (r.status === 401) { location.href = '/login'; throw new Error('Требуется вход'); } const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Ошибка сервера'); return d; };
+const post = (url, body) => j(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+const dt = v => v ? new Date(v.includes('T') ? v : v.replace(' ', 'T') + 'Z').toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+const pc = v => (v * 100).toFixed(0) + '%';
+const say = (t, ok) => { $('msg').textContent = t; $('msg').className = 'msg ' + (ok ? 'ok' : 'err'); };
+const kpi = (l, v, s = '') => `<div><span>${l}</span><b>${v}</b><i>${s}</i></div>`;
+let timer = 0;
+async function load() {
+  const s = await j('/api/admin/status'), m = s.model;
+  $('kpi').innerHTML = kpi('АКТОВ В БАЗЕ', s.stats.docs, `${s.stats.chunks.toLocaleString('ru-RU')} фрагментов`) + kpi('КОМПАНИЙ', s.companies, `пользователей: ${s.users}`)
+    + kpi('GIGACHAT', s.gigachat.ok ? 'подключён' : 'нет', esc(s.gigachat.ok ? s.gigachat.model : s.gigachat.reason + ' — чат отвечает цитатами')) + kpi('JEV', s.jev.ok ? 'подключён' : 'нет', esc(s.jev.ok ? s.jev.model + (s.jev.agreement ? ` · согласие с правилами ${pc(s.jev.agreement.agree)} (${s.jev.agreement.pairs} пар)` : '') : s.jev.reason + ' — работает локальный классификатор')) + kpi('ПОЧТА', s.smtp ? 'настроена' : 'нет', s.smtp ? 'уведомления уходят на e-mail' : 'уведомления только в сервисе');
+  $('mdl').innerHTML = m ? kpi('ROC-AUC', m.cv.auc.toFixed(3), 'на новых требованиях') + kpi('ТОЧНОСТЬ', pc(m.cv.atThr.precision), `при пороге ${m.threshold}`) + kpi('ПОЛНОТА', pc(m.cv.atThr.recall), `F1 ${m.cv.atThr.f1.toFixed(2)}`) + kpi('ОБУЧЕНА', dt(m.trainedAt).slice(0, 10), `${m.cv.requirements} текстов × ${m.cv.profiles} профилей`) + (s.training ? kpi('ОБУЧЕНИЕ', s.training === 'running' ? 'идёт…' : esc(s.training)) : '') : kpi('МОДЕЛЬ', 'не обучена', 'нажмите «Переобучить»');
+  const r = s.monitor.last || {};
+  $('mon').innerHTML = kpi('ПОСЛЕДНЯЯ ПРОВЕРКА', s.monitor.running ? 'идёт…' : dt(s.monitor.lastRun).slice(0, 10), s.monitor.running ? 'страницу можно закрыть' : dt(s.monitor.lastRun).slice(12) + ` · каждые ${s.monitor.intervalHours} ч`)
+    + kpi('ИЗМЕНЕНО АКТОВ', r.sources ? r.sources.changed.length : '—', r.sources ? `проверено ${r.sources.checked}${r.sources.errors.length ? ', недоступно ' + r.sources.errors.length : ''}` : 'полная сверка не запускалась')
+    + kpi('НОВЫХ ПУБЛИКАЦИЙ', r.publications ? r.publications.fresh : '—', r.publications ? `уведомлений: ${r.publications.notified}` : '') + kpi('СРОКИ', r.deadlines ? r.deadlines.notified : '—', 'создано напоминаний') + (r.error ? kpi('ОШИБКА', '!', esc(r.error)) : '');
+  $('chg').innerHTML = s.changes.length ? '<tr><th>АКТ</th><th>КОГДА</th><th>ФРАГМЕНТОВ</th><th>ЗАТРОНУТО</th></tr>' + s.changes.map(c => `<tr><td>${esc(c.short)}</td><td>${dt(c.detected_at)}</td><td>+${c.added} / −${c.removed}</td><td><small>${esc(JSON.parse(c.refs).slice(0, 8).join(', '))}</small></td></tr>`).join('') : '<tr><td><small>Изменений редакций пока не зафиксировано.</small></td></tr>';
+  $('docs').innerHTML = '<tr><th>ДОКУМЕНТ</th><th>ФРАГМ.</th><th>СТАТУС</th><th>СВЕРЕН</th><th></th></tr>' + s.docs.map(d => `<tr><td><b>${esc(d.short)}</b><br><small>${esc(d.title.slice(0, 150))}</small></td><td>${d.chunk_count}</td><td>${d.origin === 'upload' ? '<span class="pill idle">ЗАГРУЖЕН</span>' : d.edition_note ? `<span class="pill hot">${esc(d.edition_note.toUpperCase())}</span>` : '<span class="pill">ДЕЙСТВУЕТ</span>'}${d.valid_until ? `<br><small>до ${d.valid_until.split('-').reverse().join('.')}</small>` : ''}</td><td><small>${dt(d.checked_at)}</small></td><td>${d.origin === 'upload' ? `<button class="btn g" style="padding:.3rem .6rem;font-size:.75rem" data-del="${d.id}">Удалить</button>` : d.source_url ? `<a href="${esc(d.source_url)}" target="_blank" rel="noopener">источник</a>` : ''}</td></tr>`).join('');
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { b.disabled = true; try { await j('/api/admin/docs/' + b.dataset.del, { method: 'DELETE' }); say('Документ удалён', true); load(); } catch (e) { say(e.message); } });
+  $('chats').innerHTML = s.chats.length ? '<tr><th>ВОПРОС</th><th>РЕЖИМ</th><th>ВРЕМЯ ОТВЕТА</th><th>КОГДА</th></tr>' + s.chats.map(c => `<tr><td>${esc(c.question)}</td><td>${c.mode === 'gigachat' ? '<span class="pill">GIGACHAT</span>' : '<span class="pill idle">ЦИТАТЫ</span>'}</td><td>${(c.ms / 1000).toFixed(1)} с</td><td><small>${dt(c.created_at)}</small></td></tr>`).join('') : '<tr><td><small>Вопросов пока не было.</small></td></tr>';
+  clearTimeout(timer); if (s.monitor.running || s.training === 'running') timer = setTimeout(load, 8000);
+}
+$('train').onclick = async () => { try { await post('/api/admin/train'); say('Обучение запущено — занимает 2–4 минуты, показатели обновятся сами.', true); setTimeout(load, 1500); } catch (e) { say(e.message); } };
+$('monFull').onclick = async () => { try { await post('/api/admin/monitor', { sources: true }); say('Полная сверка запущена.', true); setTimeout(load, 1500); } catch (e) { say(e.message); } };
+$('monFast').onclick = async () => { try { await post('/api/admin/monitor', { sources: false }); say('Проверка публикаций и сроков запущена.', true); setTimeout(load, 1500); } catch (e) { say(e.message); } };
+$('upGo').onclick = async () => {
+  const f = $('file').files[0]; if (!f) return say('Выберите файл');
+  const fd = new FormData(); fd.append('file', f); fd.append('title', $('title').value); $('upGo').disabled = true; say('Индексирую документ…', true);
+  try { const r = await j('/api/admin/upload', { method: 'POST', body: fd }); say(`«${r.name}» проиндексирован: ${r.chunks} фрагментов. Документ уже участвует в поиске.`, true); $('file').value = ''; $('title').value = ''; load(); }
+  catch (e) { say(e.message); } $('upGo').disabled = false;
+};
+load().catch(e => say(e.message));
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data
+# Первый запуск на сервере (если папка data не перенесена с рабочего компьютера):
+#   docker compose run --rm app node scripts/setup.js
+# Проще перенести готовую папку data целиком — тогда база НПА и модель уже на месте.

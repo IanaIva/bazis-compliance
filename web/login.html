@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Вход — Базис.Комплаенс</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ui.css">
+</head>
+<body>
+<header class="top"><div><h1>Базис.Комплаенс<em>/</em></h1><div class="k">ПЕРСОНАЛЬНЫЕ ОБЯЗАТЕЛЬНЫЕ ТРЕБОВАНИЯ / МОСКВА</div></div></header>
+<main class="wrap narrow">
+  <div class="card">
+    <h2 id="ttl">Вход в сервис</h2>
+    <p>Перечень обязательных требований именно для вашего бизнеса, чек-листы и ответы со ссылкой на норму.</p>
+    <div class="tabs" role="tablist"><button type="button" id="tLogin" class="on" role="tab">Вход</button><button type="button" id="tReg" role="tab">Регистрация</button></div>
+    <form id="f" novalidate>
+      <label class="f" id="nameRow" hidden>Как к вам обращаться<input type="text" id="name" autocomplete="name" maxlength="80"></label>
+      <label class="f">E-mail<input type="email" id="email" autocomplete="email" required></label>
+      <label class="f">Пароль<small id="pwHint" hidden>не короче 8 символов</small><input type="password" id="password" autocomplete="current-password" required></label>
+      <div class="msg" id="msg" role="alert"></div>
+      <div class="acts"><button class="btn" id="go" type="submit">Войти</button></div>
+    </form>
+    <p class="note">Вход через Госуслуги (ЕСИА) в этой версии не подключён: для него нужна регистрация информационной системы в ЕСИА. Данные компании вводятся вручную на следующем шаге.</p>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id); let reg = false;
+const mode = r => { reg = r; $('tLogin').classList.toggle('on', !r); $('tReg').classList.toggle('on', r); $('nameRow').hidden = !r; $('pwHint').hidden = !r; $('go').textContent = r ? 'Зарегистрироваться' : 'Войти'; $('ttl').textContent = r ? 'Регистрация' : 'Вход в сервис'; $('password').autocomplete = r ? 'new-password' : 'current-password'; $('msg').className = 'msg'; };
+$('tLogin').onclick = () => mode(false); $('tReg').onclick = () => mode(true);
+if (location.hash === '#reg') mode(true);
+$('f').addEventListener('submit', async e => {
+  e.preventDefault(); $('go').disabled = true; $('msg').className = 'msg';
+  try {
+    const r = await fetch(reg ? '/api/auth/register' : '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('email').value, password: $('password').value, name: $('name').value }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Ошибка');
+    location.href = reg || !j.hasCompany ? '/profile' : '/';
+  } catch (err) { $('msg').textContent = err.message; $('msg').className = 'msg err'; $('go').disabled = false; }
+});
+</script>
+</body>
+</html>

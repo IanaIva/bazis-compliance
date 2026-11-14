@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Профиль компании — Базис.Комплаенс</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ui.css">
+</head>
+<body>
+<header class="top"><div><h1>Базис.Комплаенс<em>/</em></h1><div class="k">ПРОФИЛЬ КОМПАНИИ</div></div><nav><a href="/" id="back" hidden>← К требованиям</a><a href="#" id="out">Выйти</a></nav></header>
+<main class="wrap">
+  <form class="card" id="f" novalidate>
+    <h2>Расскажите о бизнесе — подберём требования</h2>
+    <p>По этим данным правила и классификатор отберут из каталога только те обязательные требования, которые относятся к вам. Профиль можно изменить в любой момент — перечень пересчитается.</p>
+
+    <h3>01 · КОМПАНИЯ</h3>
+    <div class="row">
+      <label class="f">Название<input type="text" id="name" maxlength="120" placeholder="ООО «Ромашка» или ИП Иванов" required></label>
+      <label class="f">ИНН<small id="innHint">необязательно</small><input type="text" id="inn" inputmode="numeric" maxlength="12" placeholder="10 или 12 цифр"></label>
+    </div>
+    <div class="row">
+      <label class="f">Основной ОКВЭД<small>подставим вид деятельности</small><input type="text" id="okved" maxlength="12" placeholder="например, 56.10"></label>
+      <label class="f">Ваша роль<select id="role"><option>Владелец</option><option>Директор</option><option>Управляющий</option><option>Бухгалтер</option><option>Администратор</option></select></label>
+    </div>
+
+    <h3>02 · ВИД ДЕЯТЕЛЬНОСТИ</h3>
+    <div class="tiles" id="inds"></div>
+
+    <h3>03 · ПЕРСОНАЛ И ПОМЕЩЕНИЕ</h3>
+    <div class="row3">
+      <label class="f">Сотрудников<small>по трудовым договорам</small><input type="number" id="employees" min="0" max="100000" value="0"></label>
+      <label class="f">Помещение<select id="premises"><option value="rent">Арендуем</option><option value="own">В собственности</option><option value="none">Нет помещения (удалённо)</option></select></label>
+      <label class="f" id="areaRow">Площадь, м²<input type="number" id="area" min="0" max="1000000" value="0"></label>
+    </div>
+
+    <h3>04 · ОСОБЕННОСТИ <span style="font-weight:400;letter-spacing:.04em">— отметьте всё, что есть</span></h3>
+    <div class="tiles" id="flags"></div>
+
+    <div class="msg" id="msg" role="alert"></div>
+    <div class="acts"><button class="btn" id="go" type="submit">Сохранить и показать требования</button><a class="btn g" href="/" id="cancel" hidden>Отмена</a></div>
+    <p class="note">Сервис помогает ориентироваться в обязательных требованиях и не заменяет консультацию юриста. Данные профиля хранятся только на сервере сервиса; во внешнюю языковую модель при вопросе в чате передаются вид деятельности, ОКВЭД, число сотрудников и площадь — без названия и ИНН.</p>
+  </form>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const j = async (url, opt) => { const r = await fetch(url, opt); if (r.status === 401) { location.href = '/login'; throw new Error('Требуется вход'); } const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Ошибка сервера'); return d; };
+let touchedInd = false;
+(async () => {
+  const [meta, c] = await Promise.all([j('/api/meta'), j('/api/company')]);
+  $('inds').innerHTML = meta.industries.map(i => `<label class="tile"><input type="radio" name="industry" value="${i.id}">${esc(i.name)}<small>${esc(i.hint)}</small></label>`).join('');
+  $('flags').innerHTML = meta.flags.map(f => `<label class="tile"><input type="checkbox" data-flag="${f.id}">${esc(f.name)}${f.hint ? `<small>${esc(f.hint)}</small>` : ''}</label>`).join('');
+  if (meta.dadata) $('innHint').textContent = 'заполним данные автоматически';
+  if (c) {
+    for (const k of ['name', 'inn', 'okved', 'employees', 'area', 'premises']) $(k).value = c[k];
+    if ([...$('role').options].some(o => o.value === c.role)) $('role').value = c.role;
+    const r = document.querySelector(`[name=industry][value="${c.industry}"]`); if (r) r.checked = true; touchedInd = true;
+    for (const [k, v] of Object.entries(c.flags || {})) { const el = document.querySelector(`[data-flag="${k}"]`); if (el) el.checked = !!v; }
+    $('back').hidden = $('cancel').hidden = false; $('go').textContent = 'Сохранить и пересчитать требования';
+  }
+  syncArea();
+  document.querySelectorAll('[name=industry]').forEach(r => r.onchange = () => { touchedInd = true; });
+  $('okved').addEventListener('change', async () => { const v = $('okved').value.trim(); if (!v || touchedInd) return; try { const r = await j('/api/okved/' + encodeURIComponent(v)); const el = document.querySelector(`[name=industry][value="${r.industry}"]`); if (el) el.checked = true; } catch (_) {} });
+  $('inn').addEventListener('change', async () => {
+    if (!meta.dadata) return; const v = $('inn').value.replace(/\D/g, ''); if (![10, 12].includes(v.length)) return;
+    try { const r = await j('/api/inn/' + v); if (!$('name').value) $('name').value = r.name; if (!$('okved').value && r.okved) { $('okved').value = r.okved; if (!touchedInd) { const el = document.querySelector(`[name=industry][value="${r.industry}"]`); if (el) el.checked = true; } } if (r.employees != null && !+$('employees').value) $('employees').value = r.employees; } catch (_) {}
+  });
+})().catch(e => show(e.message));
+function syncArea() { $('areaRow').style.visibility = $('premises').value === 'none' ? 'hidden' : 'visible'; }
+$('premises').onchange = syncArea;
+function show(t, ok) { $('msg').textContent = t; $('msg').className = 'msg ' + (ok ? 'ok' : 'err'); }
+$('f').addEventListener('submit', async e => {
+  e.preventDefault(); const ind = document.querySelector('[name=industry]:checked');
+  if (!$('name').value.trim()) return show('Укажите название компании');
+  if (!ind) return show('Выберите вид деятельности');
+  const flags = {}; document.querySelectorAll('[data-flag]').forEach(c => { flags[c.dataset.flag] = c.checked; });
+  $('go').disabled = true;
+  try {
+    const r = await j('/api/company', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: $('name').value, inn: $('inn').value, okved: $('okved').value, role: $('role').value, industry: ind.value, employees: +$('employees').value, area: +$('area').value, premises: $('premises').value, flags }) });
+    show(`Готово: к вашему бизнесу применимо требований — ${r.applicable}. Открываем…`, true); setTimeout(() => { location.href = '/'; }, 700);
+  } catch (err) { show(err.message); $('go').disabled = false; }
+});
+$('out').onclick = async e => { e.preventDefault(); await fetch('/api/auth/logout', { method: 'POST' }); location.href = '/login'; };
+</script>
+</body>
+</html>

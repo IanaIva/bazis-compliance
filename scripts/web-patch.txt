@@ -1,0 +1,385 @@
+@@@
+<div>КОМПАНИЯ<b>ООО «Зерно»</b><small>ИНН 7700 ••• 418 · ОКВЭД 56.10</small></div><div>ПРОФИЛЬ<b>Владелец</b></div>
+===
+<div>КОМПАНИЯ<b id="mName"></b><small id="mInn"></small></div><div>ПРОФИЛЬ<b><a id="mProf" class="thm" href="/profile" title="Изменить профиль компании"></a></b><small><a href="#" id="mOut" style="color:inherit">выйти</a><a href="/admin" id="mAdm" style="color:var(--or);margin-left:.6rem" hidden>админ</a></small></div>
+@@@
+<span>БЛИЖАЙШИЙ СРОК</span><b>31.12.2026</b><i id="iDueS">Правила противопожарного режима</i>
+===
+<span>БЛИЖАЙШИЙ СРОК</span><b id="iDue">—</b><i id="iDueS"></i>
+@@@
+<b>до 400 тыс. ₽</b><i>пожарная безопасность · ч. 1 ст. 20.4 КоАП РФ</i>
+===
+<b>—</b><i></i>
+@@@
+data-k="insp"><span>ПРОВЕРКИ РЯДОМ ЗА ГОД</span><b>6 проверок</b><i>в радиусе 500 м · ГИС «Открытый контроль» · демо</i>
+===
+data-k="base"><span>БАЗА НПА</span><b id="iBase">—</b><i id="iBaseS"></i>
+@@@
+<span>НОВОЕ В ЗАКОНАХ</span><b>Вывеска — на русском</b><i>с 01.03.2026 · 168-ФЗ</i>
+===
+<span>МОНИТОРИНГ ИЗМЕНЕНИЙ</span><b id="iNew">—</b><i id="iNewS"></i>
+@@@
+<span>ОТОБРАНО ИЗ <b>1 500</b> АКТОВ · ПОРОГ 80%</span><span>ПРИМЕНИМОСТЬ</span>
+===
+<span>ОТОБРАНО ИЗ <b id="catn"></b> · КЛАССИФИКАТОР</span><span>УВЕРЕННОСТЬ</span>
+@@@
+<span><i></i>ваши 24 требования · нажмите</span>
+===
+<span><i></i><span id="legn"></span></span>
+@@@
+<span>ПРАВОВОЙ МОНИТОРИНГ &nbsp;·&nbsp; 1 500 АКТОВ &nbsp;·&nbsp; 24 ТРЕБОВАНИЯ &nbsp;·&nbsp; ГИС «ОТКРЫТЫЙ КОНТРОЛЬ»</span><span>БАЗИС.КОМПЛАЕНС &nbsp;·&nbsp; ДЕМО-ДАННЫЕ <b>//////</b></span>
+===
+<span id="botL"></span><span id="botR"></span>
+@@@
+<div class="cites" id="cites" style="opacity:0"><span>КОАП РФ · СТ. 20.4 Ч. 1</span><span>ППР РФ № 1479</span></div>
+===
+<div class="cites" id="cites" style="opacity:0"></div>
+@@@
+<div id="bank" class="panel" role="dialog" aria-label="Подбор банковского продукта"></div>
+===
+<div id="bank" class="panel" role="dialog" aria-label="Подбор банковского продукта"></div>
+    <div id="cite" class="panel" role="dialog" aria-label="Первоисточник"></div>
+@@@
+.vzoom{min-width:2.6rem}
+===
+.vzoom{min-width:2.6rem}
+#cite{left:50%;top:50%;width:38rem;max-width:calc(100% - 2rem);max-height:calc(100% - 6rem);transform:translate(-50%,-48%)}
+#cite.show{transform:translate(-50%,-50%)}
+.panel{user-select:text}
+.panel .qt{white-space:pre-wrap;font-size:.88rem;line-height:1.5;color:var(--ink);margin-top:.7rem;padding:.7rem .8rem;background:rgba(120,130,130,.09);border-left:.2rem solid var(--or);max-height:24rem;overflow:auto;scrollbar-width:thin}
+.panel .acts a.lnk{border:1px solid var(--or);background:var(--or);color:#fff;font:600 .82rem Inter,sans-serif;padding:.6rem .9rem;text-decoration:none}
+.panel .warnb{margin-top:.6rem;font-size:.8rem;line-height:1.4;color:#8a5f0a;background:#fdf4e1;padding:.45rem .6rem}
+body.night .panel .warnb{background:#2a2414;color:#e6c27a}
+.panel .opt input:disabled+span{opacity:.5}
+.cites span{cursor:pointer}
+.cites span:hover{background:rgba(204,34,34,.08)}
+#pop .src a{color:var(--or)}
+.ab{white-space:pre-wrap;user-select:text}
+.meta a.thm{text-decoration:none}
+@@@
+(() => {
+'use strict';
+const DUR = 30, $ = id => document.getElementById(id);
+===
+(async () => {
+'use strict';
+const DUR = 30, $ = id => document.getElementById(id);
+/* ================= данные с сервера ================= */
+const api = async (url, opt) => {
+  const r = await fetch(url, opt ? {method:opt.method || 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(opt.body || {})} : undefined);
+  if (r.status === 401) { location.href = '/login'; throw null; }
+  if (r.status === 409) { location.href = '/profile'; throw null; }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Ошибка сервера');
+  return j;
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+const BOOT = await api('/api/bootstrap');
+const SIGN = BOOT.company.name.replace(/^(ООО|ИП|АО|ПАО)\s+/i, '').replace(/[«»"']/g, '').toUpperCase().slice(0, 16);
+const SIGN_FULL = esc(BOOT.company.name.toUpperCase().slice(0, 30));
+@@@ range
+const AG = [
+const REQ_AG = [0, 1, 2, 3, 4, 5];
+===
+const AGPOS = [{x:12, z:1.6, face:'nx'}, {x:-2.4, z:8.4, face:'z'}, {x:2.4, z:-8.7, face:'z'}, {x:-12, z:-3.6, face:'px'}, {x:-12, z:6.8, face:'px'}, {x:12, z:-6.2, face:'nx'}];
+const AG = BOOT.groups.map((g, i) => ({...AGPOS[i], ab:g.ab, topic:g.topic, name:g.name, full:g.full, col:g.col, req:[i], na:g.na}));
+@@@
+g.fillText('КОФЕЙНЯ «ЗЕРНО»', w * 50, h * 51)
+===
+g.fillText(SIGN, w * 50, h * 51)
+@@@
+final:  [['company','ВАШЕ КАФЕ «ЗЕРНО»','5 ТРЕБОВАНИЙ С РИСКОМ ШТРАФА',10,-4]],
+===
+final:  [['company',SIGN_FULL,'',10,-4]],
+@@@ range
+const REQ = [['ПОЖАРНАЯ БЕЗОПАСНОСТЬ'
+const chkDone = k =>
+===
+// группы требований и персональный перечень приходят с сервера: правила + классификатор применимости
+const REQ = BOOT.groups.map(g => [g.title, g.law, 0, 0, 'rec']);
+const RI = BOOT.reqs.map(r => ({...r, st:r.sev}));
+let curSi = 0;
+const stOf = k => chkAll(k) ? 'ok' : RI[k].st;
+const STEPS_RI = RI.map(r => r.steps);
+const CHK0 = RI.map(r => r.steps.map(() => false));
+let CHK = RI.map(r => r.done.slice());
+@@@
+return l.find(i => stOf(i) === 'risk') ?? l.find(i => stOf(i) !== 'ok') ?? l[0]; };
+===
+return l.find(i => stOf(i) === 'risk') ?? l.find(i => stOf(i) !== 'ok') ?? l[0] ?? null; };
+@@@
+const RU_RI = RI.findIndex(r => r.s === 'Русский язык на вывеске');
+===
+@@@ range
+const REQX = [
+const grpEls = [], reqEls = [];
+===
+const REQX = BOOT.groups.map(g => ({law:g.law, what:g.what, who:g.who}));
+const INSP = [];
+@@@
+const pAct = k => Math.pow(hash(k * 1.3 + 5), 2.2) * .74;
+===
+const GREY = BOOT.greys, THR = BOOT.stats.threshold;
+@@@
+const yT = h * (.9 - .8 * .8);
+===
+const yT = h * (.9 - .8 * THR);
+@@@
+cx2.fillText('80%', 2, yT - 3);
+===
+cx2.fillText(Math.round(THR * 100) + '%', 2, yT - 3);
+@@@
+for (let j = 0; j < 90; j++) { const x = 6 + j / 89 * (w - 12), y = h * (.9 - .8 * pAct(j * 7 + 3));
+===
+for (let j = 0; j < GREY.length; j++) { const x = 6 + hash(j * 7.7 + 1) * (w - 12), y = h * (.9 - .8 * GREY[j]);
+@@@
+let playT = 0, showPins = 0
+===
+let playT = 28.6, showPins = 0
+@@@ range
+  { const n = Math.round((new Date('2026-12-31T00:00:00')
+  let done = 0;
+===
+@@@
+const asked = t >= 16.9 && si >= 4;
+===
+const asked = false;
+@@@
+const ch = customQ.c.map(c => `<span>${c}</span>`).join('');
+===
+const ch = customQ.c.map((c, i) => `<span data-ci="${i}" title="Показать фрагмент нормы">[${i + 1}] ${esc(c.label.toUpperCase())}</span>`).join('');
+@@@
+{ const chb = document.querySelector('#cRag .chat'); if (el < 4) chb.scrollTop = chb.scrollHeight; }
+===
+@@@ range
+const Q = 'Какой штраф, если в кафе нет огнетушителей?';
+const A = 'Для юрлица
+===
+const Q = '';
+// вопрос уходит на сервер: гибридный поиск по базе НПА → ответ GigaChat по найденным фрагментам (или дословные цитаты)
+let asking = false;
+async function askAI(q) {
+  if (asking) return; asking = true;
+  customQ = {q, a:'', route:'ПОИСК ПО БАЗЕ НПА…', c:[], r:null, t0:performance.now(), wait:true};
+  try {
+    const r = await api('/api/ask', {body:{q}}), ri = r.req ? RI.findIndex(x => x.code === r.req) : -1;
+    customQ = {q, a:r.answer, route:r.route, c:r.citations, r:ri >= 0 ? ri : null, t0:performance.now() - 400};
+    if (r.llmError) flash('GigaChat недоступен — показаны цитаты', r.llmError.slice(0, 90));
+  } catch (e) { customQ = {q, a:(e && e.message) || 'Не удалось получить ответ', route:'ОШИБКА', c:[], r:null, t0:performance.now() - 400}; }
+  asking = false; document.querySelector('#cRag .chat').scrollTop = 0;
+}
+$('askf').addEventListener('submit', e => { e.preventDefault(); const q = $('askq').value.trim(); if (!q || asking) return; $('askq').value = ''; $('askq').blur(); askAI(q); });
+const askAbout = q => askAI(q);
+$('askgo').onclick = () => { if (customQ && customQ.r !== null) selectReq(customQ.r); };
+$('cites').addEventListener('click', e => { const s = e.target.closest('[data-ci]'); if (s && customQ && customQ.c[+s.dataset.ci]) openCite(customQ.c[+s.dataset.ci]); });
+@@@
+const RT = ['Пожарная безопасность','Санитарные правила общепита','Персональные данные','Охрана труда · СОУТ','ККТ и чеки','Вывеска'];
+===
+const RT = BOOT.groups.map(g => g.topic);
+@@@
+const k = m.i, it = RI[k], g = it.g, x = REQX[g], a = AG[REQ_AG[g]],
+===
+const k = m.i, it = RI[k], g = it.g, x = {...REQX[g], fine:it.fine, valid:it.docNote ? 'Источник помечает акт как «' + it.docNote + '» — сверьтесь с действующей редакцией' : ''}, a = AG[REQ_AG[g]],
+@@@ all
+if (x.ask) acts.push(['Спросить ИИ', () => askAbout(Q)]);
+===
+acts.push(['Спросить ИИ', () => askAbout(m.k === 'req' ? 'Что требуется: ' + RI[m.i].t.toLowerCase() + '? Какая ответственность за нарушение?' : 'Какие обязательные требования действуют: ' + RT[g].toLowerCase() + '?')]);
+@@@
+if (COST[k]) acts.push(['Финансирование', () => openBank(k)]);
+===
+if (it.inBase) acts.push(['Текст нормы', () => openSource(k)]);
+    if (COST[k]) acts.push(['Финансирование', () => openBank(k)]);
+@@@
+<b>${a.name}</b> · ${a.full} · применимость <b>${Math.round(it.p * 100)}%</b></div>
+===
+<b>${it.agency}</b> · применимо, потому что: ${it.why} · уверенность модели <b>${Math.round(it.p * 100)}%</b>${it.url ? ` · <a href="${it.url}" target="_blank" rel="noopener">акт целиком ↗</a>` : ''}</div>
+@@@
+ПРИМЕНИМО К ВАШЕМУ КАФЕ ·
+===
+ПРИМЕНИМО К ВАШЕМУ БИЗНЕСУ ·
+@@@
+ОТСЕЯНО КЛАССИФИКАТОРОМ — НЕ ПРИМЕНИМО
+===
+НЕ ПРИМЕНИМО К ВАШЕМУ ПРОФИЛЮ · ПРАВИЛА + КЛАССИФИКАТОР
+@@@
+() => [a.x, a.h + .5, a.z], [['Что сделать', () => selectReq(firstOf(a.req[0])), 'm']]); }
+===
+() => [a.x, a.h + .5, a.z], firstOf(a.req[0]) === null ? [] : [['Что сделать', () => selectReq(firstOf(a.req[0])), 'm']]); }
+@@@ range
+  if (m.k === 'company') return K(
+  if (m.k === 'none') return null;
+===
+  if (m.k === 'company') { const c = BOOT.company;
+    return K('ВАШ БИЗНЕС', esc(c.name), `${esc(c.industryName)}${c.okved ? ' · ОКВЭД ' + esc(c.okved) : ''} · ${c.premises === 'none' ? 'без помещения' : (c.premises === 'own' ? 'собственность ' : 'аренда ') + c.area + ' м²'} · сотрудников: ${c.employees}`,
+      `<p>Применимо требований: <b>${RI.length}</b> из ${BOOT.stats.catalog} в каталоге, из них с риском штрафа — ${nRisk()}. Нажмите на этаж здания или на дом ведомства, чтобы увидеть, что нужно сделать.</p><ul>${REQ.map((r, g) => `<li>${RT[g]} — ${grpOk(g)} из ${r[3]} выполнено${itemsOf(g).some(k => stOf(k) === 'risk') ? ', есть риск штрафа' : ''}</li>`).join('')}</ul>`,
+      () => anchors.company(), [['Начать с рисков', () => selectReq(Math.max(0, RI.findIndex((r, k) => stOf(k) === 'risk'))), 'm'], ['Изменить профиль', () => { location.href = '/profile'; }]]); }
+@@@
+const was = stOf(k); CHK[k][j] = v; try { localStorage.setItem('bazis-chk', JSON.stringify(CHK)); } catch (_) {}
+===
+const was = stOf(k); CHK[k][j] = v;
+  api('/api/requirements/' + RI[k].code + '/steps', {body:{j, v}}).catch(e => { if (e) flash('Шаг не сохранён', 'Проверьте соединение и отметьте ещё раз'); });
+@@@ range
+const NTF_DEF = {on:false
+/* ---------- bank product selection ---------- */
+===
+let NTF = BOOT.ntf, NOTES = BOOT.notifications;
+const KLAB = {law:'ИЗМЕНЕНИЕ В АКТЕ', due:'СРОК', pub:'НОВЫЙ АКТ', newreq:'НОВОЕ ТРЕБОВАНИЕ', bank:'ФИНАНСИРОВАНИЕ'};
+const daysTo = d => Math.max(0, Math.round((new Date(d) - new Date(new Date().toDateString())) / 864e5));
+const riOf = code => code ? RI.findIndex(r => r.code === code) : -1;
+const unread = () => NOTES.filter(n => !n.read_at).length;
+const KINDS = [['law', 'Изменения в актах по вашему профилю', 'новая редакция акта, на который опираются ваши требования'], ['due', 'Сроки', 'за 60, 30 и 7 дней до даты'], ['newreq', 'Новые акты', 'когда классификатор найдёт на pravo.gov.ru акт, применимый к вашему профилю'], ['bank', 'Заявки на финансирование', 'статус сохранённых заявок']];
+const CHANS = [['app', 'В сервисе'], ['email', 'Email']];
+function bellHud() {
+  const u = unread(); $('bellt').textContent = NTF.on ? 'Включены' : 'Подписаться'; $('bellc').textContent = u ? String(u) : '';
+  const ch = CHANS.filter(c => NTF.ch[c[0]]).map(c => c[1].toLowerCase()).join(' · ');
+  $('bells').textContent = NTF.on ? `${ch || 'каналы не выбраны'} · ${NTF.freq === 'now' ? 'сразу' : 'раз в неделю'}` : 'подписка не оформлена'; $('bells').className = NTF.on ? 'ok' : 'warn';
+}
+const openNote = n => { const i = riOf(n.req_code); if (i >= 0) selectReq(i); else if (n.url) window.open(n.url, '_blank', 'noopener'); };
+function openNtf() {
+  closePanels(); const P2 = $('ntf'), mailOff = !BOOT.stats.smtp;
+  P2.innerHTML = `<button class="px" aria-label="Закрыть">×</button><div class="pk">ПРОАКТИВНЫЕ УВЕДОМЛЕНИЯ</div><h4>${NTF.on ? 'Подписка оформлена' : 'Подпишитесь на уведомления'}</h4>
+    <p>Сообщим, когда изменится акт, который касается вашего бизнеса, приблизится срок или на официальном портале появится новый применимый к вам акт — с объяснением «что изменилось» и «что сделать».</p>
+    <div class="ph">ЧТО ПРИСЫЛАТЬ</div>${KINDS.map(([k, t, s]) => `<label class="opt"><input type="checkbox" data-kind="${k}"${NTF.kinds[k] ? ' checked' : ''}><span><b>${t}</b><small>${s}</small></span><span></span></label>`).join('')}
+    <div class="ph">КУДА</div>${CHANS.map(([k, t]) => `<label class="opt"><input type="checkbox" data-ch="${k}"${NTF.ch[k] ? ' checked' : ''}><span><b>${t}</b>${k === 'email' ? `<input class="mail" id="nmail" type="email" value="${esc(NTF.email)}" aria-label="Email">${mailOff ? '<small>почтовый сервер не настроен администратором — письма пока не отправляются</small>' : ''}` : '<small>колокольчик в шапке и всплывающее сообщение</small>'}</span><span></span></label>`).join('')}
+    <div class="ph">КАК ЧАСТО</div><div class="seg"><label><input type="radio" name="nfreq" value="now"${NTF.freq === 'now' ? ' checked' : ''}>Сразу</label><label><input type="radio" name="nfreq" value="week"${NTF.freq === 'week' ? ' checked' : ''}>Только в сервисе, без писем</label></div>
+    <div class="acts"><button type="button" class="m" id="nsave">${NTF.on ? 'Сохранить' : 'Подписаться'}</button>${NTF.on ? '<button type="button" id="noff">Отписаться</button>' : ''}</div>
+    <div class="ph">ПОСЛЕДНИЕ УВЕДОМЛЕНИЯ</div>${NOTES.length ? NOTES.map((n, i) => `<button type="button" class="nt${n.read_at ? ' read' : ''}" data-ni="${i}"><span>${KLAB[n.kind] || 'УВЕДОМЛЕНИЕ'} · ${new Date(n.created_at.replace(' ', 'T') + 'Z').toLocaleDateString('ru-RU')}</span><b>${esc(n.title)}</b><small>${esc(n.body)}</small></button>`).join('') : '<p>Пока уведомлений нет. Сервис раз в сутки сверяет редакции актов из базы и новые публикации на pravo.gov.ru.</p>'}
+    <div class="pd">Источники: мониторинг редакций актов базы НПА и официальный портал publication.pravo.gov.ru.${BOOT.stats.checkedAt ? ' Последняя проверка: ' + new Date(BOOT.stats.checkedAt).toLocaleString('ru-RU') + '.' : ''}</div>`;
+  P2.querySelector('.px').onclick = closePanels;
+  const draft = JSON.parse(JSON.stringify(NTF));
+  P2.querySelectorAll('[data-kind]').forEach(c => c.onchange = () => { draft.kinds[c.dataset.kind] = c.checked; });
+  P2.querySelectorAll('[data-ch]').forEach(c => c.onchange = () => { draft.ch[c.dataset.ch] = c.checked; });
+  P2.querySelectorAll('[name=nfreq]').forEach(c => c.onchange = () => { draft.freq = c.value; });
+  P2.querySelector('#nmail').oninput = e => { draft.email = e.target.value; };
+  P2.querySelector('#nmail').onclick = e => e.preventDefault();
+  const save = async on => { try { const r = await api('/api/notifications/settings', {method:'PUT', body:{...draft, on}}); const was = NTF.on; NTF = r.ntf; bellHud(); closePanels();
+      flash(!on ? 'Уведомления выключены' : was ? 'Настройки уведомлений сохранены' : '✓ Подписка оформлена', on ? $('bells').textContent : 'Подписаться снова можно в шапке'); }
+    catch (e) { if (e) flash('Не сохранено', e.message); } };
+  P2.querySelector('#nsave').onclick = () => save(true);
+  if (P2.querySelector('#noff')) P2.querySelector('#noff').onclick = () => save(false);
+  P2.querySelectorAll('[data-ni]').forEach(b => b.onclick = () => { closePanels(); openNote(NOTES[+b.dataset.ni]); });
+  if (unread()) { api('/api/notifications/read', {body:{}}).catch(() => {}); const now = new Date().toISOString(); NOTES.forEach(n => { n.read_at = n.read_at || now; }); bellHud(); }
+  $('veil').classList.add('show'); P2.classList.add('show'); P2.scrollTop = 0;
+}
+let pushT = 0;
+function showPush(n) {
+  if (!n) return; const el = $('push');
+  el.innerHTML = `<div class="th"><span>${KLAB[n.kind] || 'УВЕДОМЛЕНИЕ'} · ВАШ ПРОФИЛЬ</span><span>сейчас</span></div><b>${esc(n.title)}</b><p><i>Что произошло:</i> ${esc(n.body)}</p>${n.todo ? `<p><i>Что сделать:</i> ${esc(n.todo)}</p>` : ''}<div class="acts"><button type="button" class="m" data-a="o">${riOf(n.req_code) >= 0 ? 'Открыть в чек-листе' : 'Открыть источник'}</button><button type="button" data-a="x">Закрыть</button></div>`;
+  el.querySelector('[data-a=o]').onclick = () => { el.classList.remove('show'); openNote(n); };
+  el.querySelector('[data-a=x]').onclick = () => el.classList.remove('show');
+  el.classList.add('show'); clearTimeout(pushT); pushT = setTimeout(() => el.classList.remove('show'), 14000);
+}
+// новые уведомления подтягиваются без перезагрузки страницы
+setInterval(async () => { try { const b = await api('/api/bootstrap'), known = new Set(NOTES.map(n => n.id)), fresh = b.notifications.filter(n => !known.has(n.id)); NOTES = b.notifications; bellHud(); if (fresh.length && NTF.on && NTF.ch.app) showPush(fresh[0]); } catch (_) {} }, 180000);
+setTimeout(() => { const n = NOTES.find(x => !x.read_at); if (n && NTF.on && NTF.ch.app) showPush(n); }, 2500);
+@@@ range
+const COST = {0:24000
+const openCost =
+===
+// ориентировочные затраты на выполнение открытых требований (₽) — из каталога, с учётом числа сотрудников
+const COST = {}, COSTN = {};
+RI.forEach((r, k) => { if (r.cost) { COST[k] = r.cost; COSTN[k] = r.costn; } });
+@@@
+${COSTN[k]} · ${AG[REQ_AG[RI[k].g]].name}${stOf(k) === 'risk'
+===
+${COSTN[k]} · ${RI[k].agency}${stOf(k) === 'risk'
+@@@
+<small>ущерб гостям при пожаре или пищевом отравлении</small>
+===
+<small>ответственность перед посетителями и третьими лицами</small>
+@@@
+<div class="pd">Ставка, срок и лимит — по решению банка. Суммы и продукты — демо-данные.</div>
+===
+<div class="pd">Суммы — ориентировочная оценка затрат, уточняйте у подрядчиков. Ставка, срок и лимит — по решению банка.</div>
+@@@ range
+    send.onclick = () => {
+  render(); $('veil').classList.add('show'); P2.classList.add('show'); P2.scrollTop = 0;
+===
+    send.onclick = async () => {
+      send.disabled = true; const prod = PR.find(p => p[0] === bankProd)[1], codes = [...bankSel].filter(k => list.includes(k)).map(k => RI[k].code);
+      try { bankSent = (await api('/api/bank/apply', {body:{codes, product:bankProd, insurance:bankIns}})).number; }
+      catch (e) { send.disabled = false; if (e) flash('Заявка не сохранена', e.message); return; }
+      P2.innerHTML = `<button class="px" aria-label="Закрыть">×</button><div class="pk">ПОДБОР БАНКОВСКОГО ПРОДУКТА · БАНК-ПАРТНЁР</div><h4>Заявка сохранена</h4>
+        <div class="ok">✓ Заявка № ${bankSent} на ${fmtR(sum)} · ${prod}${bankIns ? ' + страхование ответственности' : ''}.<br>Заявка сохранена в сервисе. Передача в банк-партнёр заработает после подключения интеграции с банком.</div>
+        <div class="acts"><button type="button" class="m" id="bdone">Готово</button></div><div class="pd">Сейчас заявка никуда не отправляется: договор и API банка-партнёра ещё не подключены.</div>`;
+      P2.querySelector('.px').onclick = closePanels; P2.querySelector('#bdone').onclick = closePanels;
+      $('finv').textContent = `заявка ${bankSent} сохранена`;
+    };
+  };
+@@@
+function closePanels() { $('ntf').classList.remove('show'); $('bank').classList.remove('show'); $('veil').classList.remove('show'); }
+===
+function closePanels() { $('ntf').classList.remove('show'); $('bank').classList.remove('show'); $('cite').classList.remove('show'); $('veil').classList.remove('show'); }
+function openCite(c) {
+  closePanels(); const P2 = $('cite');
+  P2.innerHTML = `<button class="px" aria-label="Закрыть">×</button><div class="pk">ПЕРВОИСТОЧНИК · БАЗА НПА</div><h4>${esc(c.label)}</h4>${c.heading ? `<p>${esc(c.heading)}</p>` : ''}${c.note ? `<div class="warnb">Источник помечает документ как «${esc(c.note)}» — сверьтесь с действующей редакцией.</div>` : ''}<div class="qt">${esc(c.text)}</div><div class="acts">${c.url ? `<a class="lnk" href="${esc(c.url)}" target="_blank" rel="noopener">Открыть акт целиком ↗</a>` : ''}<button type="button" id="cclose">Закрыть</button></div><div class="pd">Текст приведён по базе НПА сервиса${BOOT.stats.checkedAt ? ', редакции сверены ' + new Date(BOOT.stats.checkedAt).toLocaleDateString('ru-RU') : ''}. Сервис помогает ориентироваться в требованиях и не заменяет консультацию юриста.</div>`;
+  P2.querySelector('.px').onclick = P2.querySelector('#cclose').onclick = closePanels;
+  $('veil').classList.add('show'); P2.classList.add('show'); P2.scrollTop = 0;
+}
+async function openSource(k) {
+  try { const r = await api('/api/requirements/' + RI[k].code + '/source'), c = r.chunks[0];
+    if (!c) { if (RI[k].url) window.open(RI[k].url, '_blank', 'noopener'); return; }
+    openCite({label:RI[k].docShort + (c.ref ? ' · ' + c.ref : ''), heading:c.heading, text:r.chunks.map(x => x.text).join('\n\n'), url:RI[k].url, note:RI[k].docNote}); }
+  catch (e) { if (e) flash('Не удалось открыть норму', e.message); }
+}
+@@@
+else if (m.k === 'floor') { selReq = firstOf(Math.min(m.f, 5)); selAg = REQ_AG[RI[selReq].g]; }
+===
+else if (m.k === 'floor') { const g = Math.min(m.f, 5); selReq = firstOf(g); selAg = REQ_AG[g]; }
+@@@
+const FINE_S = ['до 400 тыс. ₽', 'ст. 6.6 КоАП', 'ст. 13.11 КоАП', 'ст. 5.27.1 КоАП', 'ст. 14.5 КоАП', '—'];
+===
+const fmtK = n => n >= 1e6 ? (n / 1e6) + ' млн ₽' : Math.round(n / 1000) + ' тыс. ₽';
+const fineS = k => RI[k].fineMax ? 'до ' + fmtK(RI[k].fineMax) : RI[k].art ? 'ст. ' + RI[k].art + ' КоАП' : 'риск штрафа';
+@@@
+<small>${a.name} · ${a.topic}</small></span><em>${risk ? FINE_S[g] :
+===
+<small>${RI[k].agency} · ${RI[k].law}</small></span><em>${risk ? fineS(k) :
+@@@ range
+  const fireOpen = itemsOf(0)
+  if ($('finv') && !bankSent)
+===
+  { const risks = RI.map((r, k) => k).filter(k => stOf(k) === 'risk'), top = risks.filter(k => RI[k].fineMax).sort((p, q) => RI[q].fineMax - RI[p].fineMax)[0] ?? risks[0];
+    const fr = document.querySelector('[data-k=fine]'); fr.dataset.r = top ?? -1;
+    fr.querySelector('b').textContent = top === undefined ? 'открытых рисков нет' : fineS(top);
+    fr.querySelector('i').textContent = top === undefined ? 'все требования с риском штрафа закрыты' : `${RI[top].s} · ${RI[top].fine.split(' — ')[0]}`;
+    const dl = BOOT.deadlines[0], dr = document.querySelector('[data-k=due]'); dr.dataset.r = dl ? riOf(dl.code) : -1;
+    $('iDue').textContent = dl ? dl.date.split('-').reverse().join('.') : 'нет ближайших';
+    $('iDueS').textContent = dl ? `${dl.title} · через ${daysTo(dl.date)} дн.` : 'сроки по вашим требованиям появятся здесь'; }
+@@@ range
+$('cImp').addEventListener('click'
+/* ================= loop ================= */
+===
+$('cImp').addEventListener('click', e => { const b = e.target.closest('.irow'); if (!b) return; const k = b.dataset.k, i = +b.dataset.r;
+  if (k === 'due' || k === 'fine') { if (i >= 0) selectReq(i); } else if (k === 'new') openNtf(); else if (BOOT.user.role === 'admin') location.href = '/admin'; else flash('База НПА', `${BOOT.stats.docs} актов, ${fmtN(BOOT.stats.chunks)} фрагментов — по ним ищет ИИ-юрист`); });
+// шапка, плитки и подвал — из данных профиля и базы
+{ const c = BOOT.company, s = BOOT.stats, dt = v => new Date(v.includes('T') ? v : v.replace(' ', 'T') + 'Z').toLocaleDateString('ru-RU');
+  $('mName').textContent = c.name; $('mName').title = c.name;
+  $('mInn').textContent = [c.inn && 'ИНН ' + c.inn.slice(0, 4) + ' ••• ' + c.inn.slice(-3), c.okved && 'ОКВЭД ' + c.okved].filter(Boolean).join(' · ') || c.industryName;
+  $('mProf').textContent = c.role || 'Профиль'; $('mAdm').hidden = BOOT.user.role !== 'admin';
+  $('mOut').onclick = async e => { e.preventDefault(); try { await api('/api/auth/logout', {body:{}}); } catch (_) {} location.href = '/login'; };
+  $('catn').textContent = `${s.catalog} ТРЕБОВАНИЙ`; $('legn').textContent = `ваши ${RI.length} · нажмите`;
+  $('botL').innerHTML = `ПРАВОВОЙ МОНИТОРИНГ &nbsp;·&nbsp; ${s.docs} АКТОВ &nbsp;·&nbsp; ${fmtN(s.chunks)} ФРАГМЕНТОВ &nbsp;·&nbsp; ВАШИХ ТРЕБОВАНИЙ: ${RI.length}`;
+  $('botR').innerHTML = `БАЗИС.КОМПЛАЕНС &nbsp;·&nbsp; ${s.llm ? 'RAG: ' + esc(s.llm.toUpperCase()) : 'RAG: ЦИТАТЫ БЕЗ LLM'} <b>//////</b>`;
+  $('iBase').textContent = `${s.docs} актов`; $('iBaseS').textContent = `${fmtN(s.chunks)} фрагментов${s.model ? ' · точность классификатора ' + Math.round(s.model.cv.atThr.precision * 100) + '%' : ''}`;
+  $('iNew').textContent = s.lastChange ? s.lastChange.short : 'Изменений нет';
+  $('iNewS').textContent = s.lastChange ? `новая редакция · ${dt(s.lastChange.detected_at)}` : s.checkedAt ? `редакции сверены ${dt(s.checkedAt)}` : 'первая сверка — в течение суток';
+  document.title = `${c.name} — Базис.Комплаенс`; }
+
+@@@
+resetNtf:() => { NTF = JSON.parse(JSON.stringify(NTF_DEF)); saveNtf(); bellHud(); },
+===
+@@@
+reset:() => { CHK = CHK0.map(a => a.slice()); try { localStorage.removeItem('bazis-chk'); } catch (_) {} refreshAll(); },
+===
+@@@
+push:() => showPush(0),
+===
+@@@
+applyTheme(false);
+requestAnimationFrame(frame);
+})();
+===
+applyTheme(false);
+requestAnimationFrame(frame);
+})().catch(e => { if (!e) return; console.error(e); const el = document.getElementById('err'); el.style.display = 'block'; el.textContent = 'Не удалось загрузить данные: ' + (e.message || e); });
