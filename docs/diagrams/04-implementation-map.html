@@ -1,0 +1,54 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Карта реализации: семь шагов RAG</title>
+<style>
+  body { margin: 0; padding: 28px 32px; background: #fff; font-family: "Segoe UI", Arial, sans-serif; }
+  .cap { font-size: 22px; font-weight: 700; color: #1f2d3d; margin: 0 0 4px; }
+  .sub { font-size: 14px; color: #5b6b7d; margin: 0 0 18px; max-width: 1200px; }
+  .mermaid { text-align: center; }
+</style></head><body>
+<div class="cap">Карта реализации: семь шагов RAG</div>
+<div class="sub">Зелёный — шаг закрыт и работает на текущей базе, оранжевый — реализован частично, пунктирный блок — известное ограничение, о котором стоит говорить заранее.</div>
+<pre class="mermaid">flowchart LR
+  R["Базис.Комплаенс<br/>RAG по базе НПА<br/>134 акта · 27 580 фрагментов"]
+
+  R --> S1["1. Сбор и подготовка<br/>данных"]
+  R --> S2["2. Разбиение<br/>на чанки"]
+  R --> S3["3. Векторизация"]
+  R --> S4["4. Индекс<br/>и хранение"]
+  R --> S5["5. Retriever"]
+  R --> S6["6. Генерация<br/>ответа"]
+  R --> S7["7. Оценка качества<br/>частично"]
+
+  S1 --> D1["ГАРАНТ 37 · pravo.gov.ru 97<br/>очистка HTML, дедуп по хэшам<br/>метаданные, мониторинг редакций"]
+  S2 --> D2["по статьям и пунктам<br/>до 1400 знаков<br/>заголовок в каждом фрагменте"]
+  S3 --> D3["multilingual-e5-small<br/>384 измерения, локально<br/>query: / passage:"]
+  S4 --> D4["SQLite + sqlite-vec + FTS5<br/>пересборка при расхождении<br/>точечное обновление"]
+  S5 --> D5["гибрид: вектор + BM25<br/>план поиска, RRF, порог 0,82<br/>синонимы, точная статья"]
+  S6 --> D6["GigaChat-2-Max, 7 правил<br/>SGR: evidence → cite → answer<br/>проверка ссылок, цитатный фолбэк"]
+  S7 --> D7["eval-rag, eval-answer, eval-route<br/>контрольные вопросы<br/>порог подобран на них"]
+
+  D1 -.-> L1["нет OCR сканов"]
+  D2 -.-> L2["нет перекрытия чанков"]
+  D3 -.-> L3["MTEB не прогонялся"]
+  D4 -.-> L4["один процесс,<br/>без шардирования"]
+  D5 -.-> L5["нет кроссэнкодера-<br/>реранкера"]
+  D6 -.-> L6["без модели —<br/>только цитаты"]
+  D7 -.-> L7["нет recall@k / MRR<br/>и прогона в CI"]
+
+  classDef ok fill:#eef6ef,stroke:#6f9a76,color:#1f2d3d
+  classDef root fill:#f4f7fa,stroke:#5b6b7d,color:#1f2d3d,stroke-width:2px
+  classDef part fill:#fff7ed,stroke:#d08a3c,color:#8a4b06
+  classDef limit fill:#fff,stroke:#d08a3c,color:#8a4b06,stroke-dasharray:4 3
+  class R root
+  class S1,S2,S3,S4,S5,S6,D1,D2,D3,D4,D5,D6 ok
+  class S7,D7 part
+  class L1,L2,L3,L4,L5,L6,L7 limit</pre>
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: true, theme: 'base', securityLevel: 'loose',
+    fontFamily: 'Segoe UI, Arial, sans-serif',
+    themeVariables: { fontSize: '15px', primaryColor: '#f4f7fa', primaryBorderColor: '#c3ced9',
+      primaryTextColor: '#1f2d3d', lineColor: '#5b6b7d', secondaryColor: '#eef6ef',
+      tertiaryColor: '#fff7ed', actorBkg: '#eef6ef', actorBorder: '#6f9a76',
+      noteBkgColor: '#fff7ed', noteBorderColor: '#d08a3c' } });
+</script>
+</body></html>

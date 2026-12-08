@@ -27,8 +27,8 @@ function aliasRe(d) {
   return p.length ? new RegExp(p.join('|'), 'i') : null;
 }
 const memo = new WeakMap();
-function index() {
-  const docs = allDocs(); let ix = memo.get(docs);
+async function index() {
+  const docs = await allDocs(); let ix = memo.get(docs);
   if (!ix) memo.set(docs, ix = docs.map(d => ({ d, re: aliasRe(d) })));
   return ix;
 }
@@ -40,17 +40,18 @@ const finish = p => { p.route = routeOf(p); p.k = K_BY_ROUTE[p.route]; return p;
 
 // Разбор без модели: названные в вопросе акты и статьи. Статья без названного акта привязывается к акту,
 // только если такой номер есть не более чем в двух актах базы (иначе это догадка).
-export function regexPlan(question) {
-  const ql = question.toLowerCase().replace(/ё/g, 'е'), docs = index().filter(x => x.re?.test(ql)).map(x => x.d.code), fine = FINE_Q.test(question);
+export async function regexPlan(question) {
+  const ql = question.toLowerCase().replace(/ё/g, 'е'), docs = (await index()).filter(x => x.re?.test(ql)).map(x => x.d.code), fine = FINE_Q.test(question);
   const refs = [...question.matchAll(ART)].map(m => 'ст. ' + m[1].replace(/\.$/, '')).concat([...question.matchAll(PT)].map(m => 'п. ' + m[1].replace(/\.$/, '')));
   const arts = [];
   for (const ref of new Set(refs)) {
-    let where = docs.filter(c => refDocs(ref).includes(c));
-    if (!where.length && !docs.length) { const all = refDocs(ref); if (all.length && all.length <= 2) where = all; }
+    const all = await refDocs(ref);
+    let where = docs.filter(c => all.includes(c));
+    if (!where.length && !docs.length) { if (all.length && all.length <= 2) where = all; }
     for (const doc of where) arts.push({ doc, ref });
   }
   for (const a of arts) if (!docs.includes(a.doc)) docs.push(a.doc);
-  if (fine && !docs.includes('koap') && allDocs().some(d => d.code === 'koap')) docs.push('koap');
+  if (fine && !docs.includes('koap') && (await allDocs()).some(d => d.code === 'koap')) docs.push('koap');
   return finish({ source: 'regex', docs: docs.slice(0, 3), arts, queries: [], fine, code: null, onTopic: null });
 }
 
@@ -58,11 +59,11 @@ const docLine = d => d.short + (/[«(]/.test(d.short) ? '' : (t => t ? ` — ${t
 
 // reqs — требования чек-листа компании. Никогда не бросает исключение: при сбое модели возвращает разбор без неё.
 export async function plan(question, reqs = [], opts) {
-  const base = regexPlan(question);
+  const base = await regexPlan(question);
   if (!opts?.chat && !enabled()) return base;
   // модели показывается не больше MAX_LIST актов: вся база, пока она мала, иначе — названные в вопросе акты,
   // кандидаты по близости к вопросу (opts.candidates, см. candidateDocs в search.js) и КоАП для вопросов об ответственности
-  const live = allDocs().filter(d => !d.edition_note), byCode = new Map(live.map(d => [d.code, d]));
+  const live = (await allDocs()).filter(d => !d.edition_note), byCode = new Map(live.map(d => [d.code, d]));
   const docs = live.length <= MAX_LIST ? live : [...new Set([...base.docs, ...(opts?.candidates || []).slice(0, MAX_LIST - 4), 'koap'])].map(c => byCode.get(c)).filter(Boolean).slice(0, MAX_LIST);
   const list = reqs.map((r, i) => `${i + 1}. ${r.s}: ${r.t}`).join('\n') || '(пусто)';
   try {

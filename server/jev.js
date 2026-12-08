@@ -4,12 +4,10 @@
 // Без ключа или при ошибке API сервис работает на локальном классификаторе. Название и ИНН компании в Jev не передаются.
 import crypto from 'node:crypto';
 import { cfg } from './config.js';
-import { q, db } from './db.js';
+import * as sb from './supabase.js';
 import { REQUIREMENTS, NEGATIVES, INDUSTRIES, FLAGS, derive } from './catalog.js';
 
-db.exec(`CREATE TABLE IF NOT EXISTS jev_scores (
-  company_id INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE, code TEXT NOT NULL, p REAL NOT NULL,
-  profile_hash TEXT NOT NULL, model TEXT NOT NULL, at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (company_id, code))`);
+// Кэш оценок хранится в Supabase (таблица jev_scores), схема — в supabase/migrations.
 
 export const enabled = () => !!cfg.jev.key;
 export const usage = { calls: 0, input_tokens: 0, errors: 0, lastError: null };
@@ -48,28 +46,26 @@ const applQuestion = r => ({ type: 'noul',
 // Батарея Noul: одно обращение — все требования каталога (и «чужие» требования для контроля)
 export async function scoreCompany(company, opts) {
   const items = [...REQUIREMENTS, ...NEGATIVES], questions = Object.fromEntries(items.map(r => [r.code, applQuestion(r)]));
-  const data = await call(companyState(company), questions, opts), hash = profileHash(company), out = {};
-  db.exec('BEGIN');
-  try {
-    q.run('DELETE FROM jev_scores WHERE company_id = ?', company.id);
-    const ins = db.prepare('INSERT INTO jev_scores (company_id, code, p, profile_hash, model) VALUES (?,?,?,?,?)');
-    for (const r of items) { const p = data.answers?.[r.code]?.noul; if (typeof p === 'number') { ins.run(company.id, r.code, p, hash, data.model || cfg.jev.model); out[r.code] = p; } }
-    db.exec('COMMIT');
-  } catch (e) { db.exec('ROLLBACK'); throw e; }
+  const data = await call(companyState(company), questions, opts), hash = profileHash(company), out = {}, rows = [];
+  for (const r of items) { const p = data.answers?.[r.code]?.noul; if (typeof p === 'number') { out[r.code] = p; rows.push({ company_id: Number(company.id), code: r.code, p, profile_hash: hash, model: data.model || cfg.jev.model }); } }
+  await sb.remove('jev_scores', `company_id=eq.${Number(company.id)}`);
+  if (rows.length) await sb.insert('jev_scores', rows, { prefer: 'return=minimal' });
   return out;
 }
 
 // Сохранённые оценки для текущего профиля (если профиль менялся — оценки устарели и не используются)
-export function scoresFor(company) {
+export async function scoresFor(company) {
   if (!enabled() || !company.id) return null;
-  const rows = q.all('SELECT code, p FROM jev_scores WHERE company_id = ? AND profile_hash = ?', company.id, profileHash(company));
+  const rows = await sb.select(`jev_scores?select=code,p&company_id=eq.${Number(company.id)}&profile_hash=eq.${profileHash(company)}`);
   return rows.length ? new Map(rows.map(r => [r.code, r.p])) : null;
 }
 const pending = new Set();
 export function ensureScores(company) {
-  if (!enabled() || !company.id || pending.has(company.id) || scoresFor(company)) return;
+  if (!enabled() || !company.id || pending.has(company.id)) return;
   pending.add(company.id);
-  scoreCompany(company).catch(e => console.error('[jev]', e.message)).finally(() => pending.delete(company.id));
+  scoresFor(company).then(cur => (cur ? null : scoreCompany(company)))
+    .catch(e => console.error('[jev]', e.message))
+    .finally(() => pending.delete(company.id));
 }
 
 // Choice: к какому требованию чек-листа относится вопрос; Noul: вопрос вообще про обязанности бизнеса?

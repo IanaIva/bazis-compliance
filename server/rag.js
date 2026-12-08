@@ -82,7 +82,7 @@ function extractive(question, hits) {
 export async function ask(company, profile, reqs, question) {
   const t0 = Date.now(), qx = expand(question);
   // план поиска заодно привязывает вопрос к пункту чек-листа; на большой базе модель выбирает из актов-кандидатов
-  const qEmb = await embedOne(qx, 'query'), pl = await planner.plan(question, reqs, { candidates: candidateDocs(question, qEmb, planner.MAX_LIST) });
+  const qEmb = await embedOne(qx, 'query'), pl = await planner.plan(question, reqs, { candidates: await candidateDocs(question, qEmb, planner.MAX_LIST) });
   const boostDocs = new Set(reqs.map(r => r.doc).filter(Boolean)), fineQ = FINE_Q.test(question) || pl.fine, stages = { plan: Date.now() - t0 };
   let hits = await search(question, { k: pl.k, boostDocs, qEmb, plan: pl });
   // вопрос не по теме базы: ни один фрагмент не близок по смыслу — не выдаём случайные цитаты
@@ -111,9 +111,12 @@ export async function ask(company, profile, reqs, question) {
   const has = c => hits.some(h => h.id === c.id) || front.some(h => h.id === c.id) || mid.some(h => h.id === c.id);
   for (const { r, s } of near.slice(0, 2)) {
     if (s < NEAR_MIN) continue;
-    if (fineQ && r.art) for (const c of chunksByRef('koap', 'ст. ' + r.art, 2)) if (!has(c)) front.push(c);
+    if (fineQ && r.art) for (const c of await chunksByRef('koap', 'ст. ' + r.art, 2)) if (!has(c)) front.push(c);
     // норма, на которую опирается само требование (статья/пункт из каталога), — точнее, чем поиск по смыслу вопроса
-    if (r.doc) for (const c of hitsByIds(sourceChunks(r.doc, lawRefs(r.law), mdl.embByCode.get(r.code), 2).map(sc => sc.id))) if (!has(c)) mid.push(c);
+    if (r.doc) {
+      const sc = await sourceChunks(r.doc, lawRefs(r.law), mdl.embByCode.get(r.code), 2);
+      for (const c of await hitsByIds(sc.map(x => x.id))) if (!has(c)) mid.push(c);
+    }
     hints.push(`${r.t}. ${r.d} (${r.law})`);
   }
   // в вопросах об ответственности контекст шире: нужны и норма с обязанностью, и статья с санкцией, найденная по плану
@@ -146,5 +149,5 @@ export async function ask(company, profile, reqs, question) {
   const docsUsed = [...new Set(citations.map(c => c.doc))].slice(0, 3).join(', ');
   stages.answer = Date.now() - tA;
   return { answer: answer.trim(), citations, mode, req, llmError, ms: Date.now() - t0, stages, plan: { source: pl.source, route: pl.route, docs: pl.docs, queries: pl.queries },
-    route: notFound ? 'ПОИСК ПО БАЗЕ НПА · ПОДХОДЯЩИХ НОРМ НЕТ' : `ПОИСК: ${hits.length} ФРАГМ. → ${docsUsed.toUpperCase()} · ${router === 'jev' ? 'JEV CHOICE · ' : router === 'giga' ? (req ? 'ПУНКТ ЧЕК-ЛИСТА: GIGACHAT · ' : 'ВНЕ ЧЕК-ЛИСТА · ') : ''}${mode === 'gigachat' ? 'GIGACHAT' : 'ЦИТАТЫ БЕЗ ГЕНЕРАЦИИ'}` };
+    route: notFound ? 'ПОИСК ПО БАЗЕ НПА · ПОДХОДЯЩИХ НОРМ НЕТ' : `ПОИСК: ${hits.length} ФРАГМ. → ${docsUsed.toUpperCase()} · ${router === 'jev' ? 'JEV CHOICE · ' : router === 'giga' ? (req ? 'ПУНКТ ЧЕК-ЛИСТА · ' : 'ВНЕ ЧЕК-ЛИСТА · ') : ''}${mode === 'gigachat' ? 'GIGACHAT' : 'ЦИТАТЫ БЕЗ ГЕНЕРАЦИИ'}` };
 }

@@ -1,0 +1,37 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Как собирается база нормативных актов</title>
+<style>
+  body { margin: 0; padding: 28px 32px; background: #fff; font-family: "Segoe UI", Arial, sans-serif; }
+  .cap { font-size: 22px; font-weight: 700; color: #1f2d3d; margin: 0 0 4px; }
+  .sub { font-size: 14px; color: #5b6b7d; margin: 0 0 18px; max-width: 1200px; }
+  .mermaid { text-align: center; }
+</style></head><body>
+<div class="cap">Как собирается база нормативных актов</div>
+<div class="sub">Подготовка базы: акты загружаются, проверяются на новую редакцию, разбиваются на статьи и пункты и попадают в два индекса — векторный и текстовый.</div>
+<pre class="mermaid">flowchart LR
+  M["Мониторинг редакций<br/>раз в сутки"] -.-> B
+  A["Источники<br/>ГАРАНТ · pravo.gov.ru<br/>свои PDF и DOCX"] --> B["Загрузка<br/>кэш, пауза между запросами"]
+  B --> C["Очистка текста<br/>только нормы: без справок<br/>и комментариев"]
+  C --> D{"Редакция<br/>изменилась?"}
+  D -->|"нет"| E["Обновлена только<br/>дата проверки"]
+  D -->|"да"| F["Разбиение на статьи<br/>и пункты, до 1400 знаков"]
+  F --> G["Векторизация<br/>e5-small, 384 числа"]
+  F --> H["Текстовый индекс<br/>поиск по словам, BM25"]
+  G --> I[("Векторный индекс<br/>поиск по смыслу")]
+  I --> J[("База фрагментов<br/>SQLite")]
+  H --> J
+  E -.-> J
+
+  classDef src fill:#eef6ef,stroke:#6f9a76,color:#1f2d3d
+  classDef db fill:#fff7ed,stroke:#d08a3c,color:#1f2d3d
+  class A src
+  class I,J db</pre>
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad: true, theme: 'base', securityLevel: 'loose',
+    fontFamily: 'Segoe UI, Arial, sans-serif',
+    themeVariables: { fontSize: '15px', primaryColor: '#f4f7fa', primaryBorderColor: '#c3ced9',
+      primaryTextColor: '#1f2d3d', lineColor: '#5b6b7d', secondaryColor: '#eef6ef',
+      tertiaryColor: '#fff7ed', actorBkg: '#eef6ef', actorBorder: '#6f9a76',
+      noteBkgColor: '#fff7ed', noteBorderColor: '#d08a3c' } });
+</script>
+</body></html>

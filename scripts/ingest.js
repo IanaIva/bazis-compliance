@@ -1,6 +1,6 @@
 // npm run ingest [-- --only koap,tk] [--fresh] [--inbox-only]
 import { ingestSources, ingestInbox } from '../server/ingest.js';
-import { q } from '../server/db.js';
+import { stats } from '../server/search.js';
 
 const args = process.argv.slice(2);
 const onlyI = args.indexOf('--only');
@@ -12,6 +12,6 @@ if (!args.includes('--inbox-only')) {
   if (bad.length) console.log('\nНе загружены:', bad.map(b => `${b.code} (${b.error})`).join('; '));
 }
 await ingestInbox();
-const s = q.get('SELECT count(*) d, (SELECT count(*) FROM chunks) c FROM documents');
-console.log(`\nГотово за ${Math.round((Date.now() - t0) / 1000)} с: документов ${s.d}, фрагментов ${s.c}`);
+const s = await stats();
+console.log(`\nГотово за ${Math.round((Date.now() - t0) / 1000)} с: документов ${s.docs}, фрагментов ${s.chunks}`);
 process.exit(0);

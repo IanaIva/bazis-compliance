@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Приглашение в команду — Базис.Комплаенс</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ui.css">
+</head>
+<body>
+<header class="top"><div><h1>Базис.Комплаенс<em>/</em></h1><div class="k">ПРИГЛАШЕНИЕ В КОМАНДУ</div></div><nav><a href="/login">Вход</a></nav></header>
+<main class="wrap">
+  <form class="card" id="f">
+    <h2>Приглашение в команду</h2>
+    <div id="info"><p>Загружаем приглашение…</p></div>
+    <div class="msg" id="msg" role="alert"></div>
+    <div class="acts">
+      <button class="btn" id="go" type="submit" hidden>Принять приглашение</button>
+      <a class="btn g" href="/login" id="login" hidden>Сначала войти</a>
+    </div>
+    <p class="note">Принять приглашение можно только под тем e-mail, на который оно отправлено. Если вы ещё не зарегистрированы — сначала создайте аккаунт с этим адресом, затем вернитесь по этой ссылке.</p>
+  </form>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ROLES = { owner: 'Собственник', manager: 'Управляющий', hr: 'Кадры и охрана труда', accountant: 'Бухгалтер', safety: 'Безопасность и санитария', lawyer: 'Юрист' };
+const token = new URLSearchParams(location.search).get('token') || '';
+const show = (t, ok) => { $('msg').textContent = t; $('msg').className = 'msg ' + (ok ? 'ok' : 'err'); };
+
+(async () => {
+  if (!token) return show('Ссылка неполная: нет токена приглашения');
+  const r = await fetch('/api/invites/' + encodeURIComponent(token));
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) return show(d.error || 'Приглашение не найдено');
+  $('info').innerHTML = `<p>Компания: <b>${esc(d.company || '—')}</b></p>
+    <p>Роль: <b>${esc(ROLES[d.role] || d.role)}</b></p>
+    <p>Приглашение выдано на <b>${esc(d.email)}</b></p>`;
+  if (d.status !== 'pending') return show('Приглашение уже использовано или отозвано');
+  if (new Date(d.expires) <= new Date()) return show('Срок приглашения истёк — попросите собственника отправить новое');
+
+  // вошёл ли пользователь
+  const me = await fetch('/api/company');
+  if (me.status === 401) { $('login').hidden = false; show('Войдите под приглашённым e-mail, затем вернитесь по этой ссылке'); return; }
+  $('go').hidden = false;
+})();
+
+$('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('go').disabled = true;
+  try {
+    const r = await fetch('/api/invites/' + encodeURIComponent(token) + '/accept', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) { location.href = '/login'; return; }
+    if (!r.ok) throw new Error(d.error || 'Не удалось принять приглашение');
+    show('Готово — открываем компанию…', true);
+    setTimeout(() => { location.href = '/'; }, 600);
+  } catch (err) { show(err.message); $('go').disabled = false; }
+});
+</script>
+</body>
+</html>

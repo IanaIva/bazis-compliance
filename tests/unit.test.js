@@ -58,7 +58,7 @@ test('разбиение на фрагменты: статья — новая е
 test('признаки профиля для классификатора', () => {
   const v = profileVec(prof('catering', { employees: 12, flags: { cash: true } }));
   assert.equal(v.length, FEATS.length); assert.equal(v[FEATS.indexOf('ind:catering')], 1); assert.equal(v[FEATS.indexOf('ind:office')], 0);
-  assert.equal(v[FEATS.indexOf('cash')], 1); assert.equal(v[FEATS.indexOf('n>=10')], 1); assert.equal(v[FEATS.indexOf('food')], 1);
+  assert.equal(v[FEATS.indexOf('flag:cash')], 1); assert.equal(v[FEATS.indexOf('emp:6-15')], 1); assert.equal(v[FEATS.indexOf('flag:food')], 1);
   const s = synthProfiles(60); assert.equal(s.length, 60); assert.ok(INDUSTRIES.every(i => s.some(p => p.industry === i.id))); assert.ok(FLAGS.length >= 10);
 });
 
@@ -108,16 +108,18 @@ test('ответ по схеме: разбор JSON, оборванного JSON
   assert.equal(parseSgr('Нужно уведомить Роскомнадзор [1].', 3), null); assert.equal(parseSgr('{"cite": [1]}', 3), null);
 });
 
-test('планировщик поиска: разбор вопроса без модели и ответ модели (без обращения к сети)', async () => {
+test('планировщик поиска: разбор вопроса без модели и ответ модели', async () => {
   const { plan, regexPlan } = await import('../server/planner.js'); const { allDocs } = await import('../server/search.js');
-  const codes = new Set(allDocs().map(d => d.code)), reqs = [{ code: 'fire-ext', s: 'Огнетушители', t: 'Огнетушители по нормам' }, { code: 'kkt-check', s: 'Чек', t: 'Чек при каждом расчёте' }];
-  const none = regexPlan('Сколько нужно огнетушителей?'); assert.deepEqual([none.source, none.docs, none.arts, none.route, none.k], ['regex', [], [], 'general', 6]);
-  assert.equal(regexPlan('Чем я рискую без кассы на 84 метрах?').fine, true); assert.deepEqual(regexPlan('В 2020 году было 152 проверки по ФЗ').arts, []);
+  // база НПА теперь в Supabase: без него проверяем только разбор, не зависящий от актов
+  let docs = []; try { docs = await allDocs(); } catch (e) { console.log('  (Supabase недоступен — проверки по базе актов пропущены:', e.message, ')'); }
+  const codes = new Set(docs.map(d => d.code)), reqs = [{ code: 'fire-ext', s: 'Огнетушители', t: 'Огнетушители по нормам' }, { code: 'kkt-check', s: 'Чек', t: 'Чек при каждом расчёте' }];
+  const none = await regexPlan('Сколько нужно огнетушителей?'); assert.deepEqual([none.source, none.docs, none.arts, none.route, none.k], ['regex', [], [], 'general', 6]);
+  assert.equal((await regexPlan('Чем я рискую без кассы на 84 метрах?')).fine, true); assert.deepEqual((await regexPlan('В 2020 году было 152 проверки по ФЗ')).arts, []);
   if (codes.has('tk') && codes.has('fz152') && codes.has('koap')) { // проверки на загруженной базе НПА
-    const a = regexPlan('Что говорит статья 136 ТК РФ?'); assert.deepEqual([a.docs, a.arts, a.route], [['tk'], [{ doc: 'tk', ref: 'ст. 136' }], 'law']);
-    assert.deepEqual(regexPlan('Что написано в ст. 22 закона 152-ФЗ?').arts, [{ doc: 'fz152', ref: 'ст. 22' }]);
-    assert.deepEqual(regexPlan('Какой штраф за нарушение ФЗ № 152?').docs, ['fz152', 'koap']); assert.equal(regexPlan('Какой штраф по 152-ФЗ?').route, 'fine');
-    assert.ok(!regexPlan('У меня 1520 чеков в месяц, это много?').docs.includes('fz152'));
+    const a = await regexPlan('Что говорит статья 136 ТК РФ?'); assert.deepEqual([a.docs, a.arts, a.route], [['tk'], [{ doc: 'tk', ref: 'ст. 136' }], 'law']);
+    assert.deepEqual((await regexPlan('Что написано в ст. 22 закона 152-ФЗ?')).arts, [{ doc: 'fz152', ref: 'ст. 22' }]);
+    assert.deepEqual((await regexPlan('Какой штраф за нарушение ФЗ № 152?')).docs, ['fz152', 'koap']); assert.equal((await regexPlan('Какой штраф по 152-ФЗ?')).route, 'fine');
+    assert.ok(!(await regexPlan('У меня 1520 чеков в месяц, это много?')).docs.includes('fz152'));
   }
   let prompt = ''; const fake = text => async (m) => { prompt = m[1].content; return { text, usage: { total_tokens: 10 } }; };
   const p = await plan('Нужен ли чек при оплате по QR?', reqs, { chat: fake('{"n": 2, "on_topic": true, "fine": false, "docs": ["A1", "A999"], "queries": ["кассовый чек расчет", "", 7, "применение ККТ безналичный расчет"]}') });

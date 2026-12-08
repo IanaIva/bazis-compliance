@@ -11,78 +11,250 @@
 <body>
 <header class="top"><div><h1>Базис.Комплаенс<em>/</em></h1><div class="k">ПРОФИЛЬ КОМПАНИИ</div></div><nav><a href="/" id="back" hidden>← К требованиям</a><a href="#" id="out">Выйти</a></nav></header>
 <main class="wrap">
+  <div class="card onb" id="onb" hidden>
+    <div class="onb-head"><b>Настройка профиля</b><span id="onbPct">0%</span></div>
+    <div class="pbar"><i id="onbBar"></i></div>
+    <div class="onb-steps" id="onbSteps"></div>
+    <div class="acts"><button type="button" class="btn g" id="onbHide">Скрыть и вернуться позже</button></div>
+  </div>
+
   <form class="card" id="f" novalidate>
     <h2>Расскажите о бизнесе — подберём требования</h2>
-    <p>По этим данным правила и классификатор отберут из каталога только те обязательные требования, которые относятся к вам. Профиль можно изменить в любой момент — перечень пересчитается.</p>
+    <p id="lead">Введите ИНН — название, ОКВЭД и реквизиты подтянутся из ЕГРЮЛ. Дальше спросим только то, чего нет в открытых источниках и что важно для вашей отрасли.</p>
+    <div class="msg" id="ro" role="status" hidden></div>
 
-    <h3>01 · КОМПАНИЯ</h3>
+    <h3 id="sCompany">01 · КОМПАНИЯ</h3>
     <div class="row">
+      <label class="f">ИНН<small id="innHint">10 или 12 цифр</small><input type="text" id="inn" inputmode="numeric" maxlength="12" placeholder="например, 7707083893"></label>
       <label class="f">Название<input type="text" id="name" maxlength="120" placeholder="ООО «Ромашка» или ИП Иванов" required></label>
-      <label class="f">ИНН<small id="innHint">необязательно</small><input type="text" id="inn" inputmode="numeric" maxlength="12" placeholder="10 или 12 цифр"></label>
+    </div>
+    <div class="egrul" id="egrul" hidden>
+      <div><span>ОГРН</span><b id="eOgrn">—</b></div>
+      <div><span>Организационная форма</span><b id="eForm">—</b></div>
+      <div><span>Зарегистрирована</span><b id="eReg">—</b></div>
+      <div><span>Статус</span><b id="eStatus">—</b></div>
+      <div class="wide"><span>Адрес</span><b id="eAddr">—</b></div>
     </div>
     <div class="row">
-      <label class="f">Основной ОКВЭД<small>подставим вид деятельности</small><input type="text" id="okved" maxlength="12" placeholder="например, 56.10"></label>
-      <label class="f">Ваша роль<select id="role"><option>Владелец</option><option>Директор</option><option>Управляющий</option><option>Бухгалтер</option><option>Администратор</option></select></label>
+      <label class="f">Основной ОКВЭД<small>по нему определим отрасль</small><input type="text" id="okved" maxlength="12" placeholder="56.10"></label>
+      <label class="f">Дополнительные ОКВЭД<small>через запятую</small><input type="text" id="okvedExtra" maxlength="200" placeholder="47.11, 47.19"></label>
+      <label class="f">Ваша должность<select id="role"><option>Владелец</option><option>Директор</option><option>Управляющий</option><option>Бухгалтер</option><option>Администратор</option></select></label>
     </div>
 
-    <h3>02 · ВИД ДЕЯТЕЛЬНОСТИ</h3>
+    <h3 id="sActivity">02 · ВИД ДЕЯТЕЛЬНОСТИ</h3>
     <div class="tiles" id="inds"></div>
+    <button type="button" class="btn g" id="moreInds" hidden>Показать все отрасли</button>
+    <p class="note" id="indNote" hidden></p>
 
-    <h3>03 · ПЕРСОНАЛ И ПОМЕЩЕНИЕ</h3>
+    <h3 id="sPlace">03 · ПЕРСОНАЛ И ПОМЕЩЕНИЕ</h3>
     <div class="row3">
       <label class="f">Сотрудников<small>по трудовым договорам</small><input type="number" id="employees" min="0" max="100000" value="0"></label>
       <label class="f">Помещение<select id="premises"><option value="rent">Арендуем</option><option value="own">В собственности</option><option value="none">Нет помещения (удалённо)</option></select></label>
       <label class="f" id="areaRow">Площадь, м²<input type="number" id="area" min="0" max="1000000" value="0"></label>
     </div>
 
-    <h3>04 · ОСОБЕННОСТИ <span style="font-weight:400;letter-spacing:.04em">— отметьте всё, что есть</span></h3>
+    <h3 id="sFlags">04 · ОСОБЕННОСТИ <span style="font-weight:400;letter-spacing:.04em">— только для вашей отрасли</span></h3>
     <div class="tiles" id="flags"></div>
+    <p class="note" id="flagsNote" hidden></p>
+    <button type="button" class="btn g" id="allFlags" hidden>Показать все вопросы</button>
 
     <div class="msg" id="msg" role="alert"></div>
     <div class="acts"><button class="btn" id="go" type="submit">Сохранить и показать требования</button><a class="btn g" href="/" id="cancel" hidden>Отмена</a></div>
-    <p class="note">Сервис помогает ориентироваться в обязательных требованиях и не заменяет консультацию юриста. Данные профиля хранятся только на сервере сервиса; во внешнюю языковую модель при вопросе в чате передаются вид деятельности, ОКВЭД, число сотрудников и площадь — без названия и ИНН.</p>
+    <p class="note">Сервис помогает ориентироваться в обязательных требованиях и не заменяет консультацию юриста. ИНН передаётся в DaData только для автозаполнения реквизитов. Во внешнюю языковую модель при вопросе в чате уходят вид деятельности, ОКВЭД, число сотрудников и площадь — без названия и ИНН.</p>
   </form>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const j = async (url, opt) => { const r = await fetch(url, opt); if (r.status === 401) { location.href = '/login'; throw new Error('Требуется вход'); } const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Ошибка сервера'); return d; };
-let touchedInd = false;
-(async () => {
-  const [meta, c] = await Promise.all([j('/api/meta'), j('/api/company')]);
-  $('inds').innerHTML = meta.industries.map(i => `<label class="tile"><input type="radio" name="industry" value="${i.id}">${esc(i.name)}<small>${esc(i.hint)}</small></label>`).join('');
-  $('flags').innerHTML = meta.flags.map(f => `<label class="tile"><input type="checkbox" data-flag="${f.id}">${esc(f.name)}${f.hint ? `<small>${esc(f.hint)}</small>` : ''}</label>`).join('');
-  if (meta.dadata) $('innHint').textContent = 'заполним данные автоматически';
-  if (c) {
-    for (const k of ['name', 'inn', 'okved', 'employees', 'area', 'premises']) $(k).value = c[k];
-    if ([...$('role').options].some(o => o.value === c.role)) $('role').value = c.role;
-    const r = document.querySelector(`[name=industry][value="${c.industry}"]`); if (r) r.checked = true; touchedInd = true;
-    for (const [k, v] of Object.entries(c.flags || {})) { const el = document.querySelector(`[data-flag="${k}"]`); if (el) el.checked = !!v; }
-    $('back').hidden = $('cancel').hidden = false; $('go').textContent = 'Сохранить и пересчитать требования';
+const digits = s => String(s || '').replace(/\D/g, '');
+const S = { industry: null, touchedInd: false, touchedName: false, allShown: false, allInds: false, dadata: null, meta: null, readOnly: false, prefilled: false };
+let META = null;
+
+function show(t, ok) { $('msg').textContent = t; $('msg').className = 'msg ' + (ok ? 'ok' : 'err'); }
+function hint(t) { $('innHint').textContent = t; }
+
+function renderOnb(o) {
+  if (!o || o.status === 'done' || o.status === 'dismissed') { $('onb').hidden = true; return; }
+  $('onb').hidden = false;
+  $('onbPct').textContent = o.percent + '%';
+  $('onbBar').style.width = o.percent + '%';
+  $('onbSteps').innerHTML = o.steps.map((s, i) =>
+    `<span class="onb-step${s.done ? ' done' : ''}${i === o.step && !s.done ? ' cur' : ''}">${esc(s.title)}</span>`).join('');
+}
+
+function selectedIndustry() { return document.querySelector('[name=industry]:checked')?.value || S.industry; }
+
+function collectFlags() {
+  document.querySelectorAll('[data-flag]').forEach(c => { S.flags[c.dataset.flag] = c.checked; });
+}
+
+function drawInds() {
+  const IND = META.industries, all = S.allInds || S.readOnly;
+  const shown = IND.filter(i => all || i.pop !== 0 || i.id === S.industry);
+  $('inds').innerHTML = shown.map(i => `<label class="tile"><input type="radio" name="industry" value="${i.id}"${i.id === S.industry ? ' checked' : ''}>${esc(i.name)}<small>${esc(i.hint)}</small></label>`).join('');
+  $('moreInds').hidden = all || shown.length >= IND.length;
+  $('moreInds').textContent = `Показать все отрасли (${IND.length - shown.length})`;
+  const cur = IND.find(i => i.id === S.industry);
+  $('indNote').hidden = !cur;
+  if (cur) $('indNote').textContent = `Перечень требований и вопросы ниже подобраны для отрасли «${cur.name}».`;
+}
+$('moreInds').onclick = () => { S.allInds = true; drawInds(); };
+
+function renderFlags() {
+  const ind = selectedIndustry(), all = META.flags;
+  const shown = all.filter(f => !f.ask || S.allShown || f.ask.includes(ind));
+  const hidden = all.length - shown.length;
+  $('flags').innerHTML = shown.map(f => `<label class="tile"><input type="checkbox" data-flag="${f.id}">${esc(f.name)}${f.hint ? `<small>${esc(f.hint)}</small>` : ''}</label>`).join('');
+  for (const [k, v] of Object.entries(S.flags || {})) { const el = document.querySelector(`[data-flag="${k}"]`); if (el) el.checked = !!v; }
+  $('flagsNote').hidden = !hidden;
+  if (hidden) {
+    const name = (META.industries.find(i => i.id === ind) || {}).name || 'выбранной отрасли';
+    $('flagsNote').textContent = `Под «${name}» не показываем ${hidden} вопрос${hidden === 1 ? '' : hidden < 5 ? 'а' : 'ов'}, которые обычно этой отрасли не касаются. Если что-то из них всё же про вас — нажмите «Показать все вопросы».`;
   }
+  $('allFlags').hidden = !hidden && !S.allShown;
+  $('allFlags').textContent = S.allShown ? 'Показать только вопросы отрасли' : 'Показать все вопросы';
+}
+
+function selectIndustry(id) {
+  S.industry = id;
+  const el = document.querySelector(`[name=industry][value="${id}"]`);
+  if (el) el.checked = true;
+  renderFlags();
+}
+
+function showEgrul(d) {
+  if (!d) { $('egrul').hidden = true; return; }
+  $('egrul').hidden = false;
+  $('eOgrn').textContent = d.ogrn || '—';
+  $('eForm').textContent = d.legalForm || '—';
+  $('eReg').textContent = d.registeredAt ? d.registeredAt.split('-').reverse().join('.') : '—';
+  $('eStatus').textContent = ({ ACTIVE: 'действует', LIQUIDATING: 'в ликвидации', LIQUIDATED: 'ликвидирована', BANKRUPT: 'банкротство' })[d.status] || d.status || '—';
+  $('eAddr').textContent = d.address || '—';
+}
+
+(async () => {
+  const [meta, c, onb] = await Promise.all([j('/api/meta'), j('/api/company'), j('/api/onboarding').catch(() => null)]);
+  META = meta;
+  S.meta = meta;
+  drawInds();
+  if (meta.dadata) hint('заполним данные автоматически');
+  renderOnb(onb);
+
+  if (c) {
+    S.readOnly = (c.member_role || 'owner') !== 'owner';
+    for (const k of ['name', 'inn', 'okved', 'employees', 'area', 'premises']) $(k).value = c[k] ?? $(k).value;
+    $('okvedExtra').value = (c.okved_extra || []).join(', ');
+    if ([...$('role').options].some(o => o.value === c.role)) $('role').value = c.role;
+    S.flags = { ...(c.flags || {}) };
+    S.dadata = { ogrn: c.ogrn, legalForm: c.legal_form, registeredAt: c.registered_at, address: c.address, status: c.status };
+    if (c.ogrn || c.inn) showEgrul(S.dadata);
+    S.industry = c.industry;
+    if (c.industry) { const r = document.querySelector(`[name=industry][value="${c.industry}"]`); if (r) { r.checked = true; S.touchedInd = true; } }
+    $('back').hidden = $('cancel').hidden = false; $('go').textContent = 'Сохранить и пересчитать требования';
+    if (S.readOnly) {
+      document.querySelectorAll('#f input, #f select, #f button[type=submit]').forEach(el => { el.disabled = true; });
+      $('ro').hidden = false; $('ro').className = 'msg';
+      $('ro').textContent = 'Профиль компании редактирует собственник. Вы видите требования, назначенные вашей роли.';
+    }
+  } else {
+    // повторная регистрация на этом устройстве: заполняем анкету прошлыми данными, их можно поправить
+    try {
+      const p = JSON.parse(localStorage.getItem('bz_profile') || 'null');
+      if (p && typeof p === 'object') {
+        for (const k of ['name', 'inn', 'okved', 'employees', 'area', 'premises']) if (p[k] != null && p[k] !== '') $(k).value = p[k];
+        if (p.okvedExtra) $('okvedExtra').value = Array.isArray(p.okvedExtra) ? p.okvedExtra.join(', ') : p.okvedExtra;
+        if (p.role && [...$('role').options].some(o => o.value === p.role)) $('role').value = p.role;
+        S.flags = { ...(p.flags || {}) };
+        if (p.industry) S.industry = p.industry;
+        drawInds();
+        $('ro').hidden = false; $('ro').className = 'msg';
+        $('ro').textContent = 'Подставили данные прошлой анкеты на этом устройстве — проверьте и поправьте, если что-то изменилось.';
+      }
+    } catch (_) { /* приватный режим — просто пустая анкета */ }
+  }
+  drawInds();
+  renderFlags();
   syncArea();
-  document.querySelectorAll('[name=industry]').forEach(r => r.onchange = () => { touchedInd = true; });
-  $('okved').addEventListener('change', async () => { const v = $('okved').value.trim(); if (!v || touchedInd) return; try { const r = await j('/api/okved/' + encodeURIComponent(v)); const el = document.querySelector(`[name=industry][value="${r.industry}"]`); if (el) el.checked = true; } catch (_) {} });
+
+  document.querySelectorAll('[name=industry]').forEach(r => r.onchange = () => {
+    S.touchedInd = true; S.industry = r.value;
+    if (!S.allShown) renderFlags(); else renderFlags();
+  });
+  document.querySelectorAll('[data-flag]').forEach(c => c.onchange = () => { S.flags[c.dataset.flag] = c.checked; });
+  $('allFlags').onclick = () => { collectFlags(); S.allShown = !S.allShown; renderFlags(); };
+  $('onbHide').onclick = async () => { try { await j('/api/onboarding', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'dismiss' }) }); } catch (_) {} $('onb').hidden = true; };
+
+  $('name').addEventListener('input', () => { S.touchedName = true; });
+  $('okved').addEventListener('change', async () => {
+    const v = $('okved').value.trim(); if (!v || S.touchedInd) return;
+    try { const r = await j('/api/okved/' + encodeURIComponent(v)); if (r.industry) selectIndustry(r.industry); } catch (_) {}
+  });
   $('inn').addEventListener('change', async () => {
-    if (!meta.dadata) return; const v = $('inn').value.replace(/\D/g, ''); if (![10, 12].includes(v.length)) return;
-    try { const r = await j('/api/inn/' + v); if (!$('name').value) $('name').value = r.name; if (!$('okved').value && r.okved) { $('okved').value = r.okved; if (!touchedInd) { const el = document.querySelector(`[name=industry][value="${r.industry}"]`); if (el) el.checked = true; } } if (r.employees != null && !+$('employees').value) $('employees').value = r.employees; } catch (_) {}
+    if (!meta.dadata || S.readOnly) return;
+    const v = digits($('inn').value); if (![10, 12].includes(v.length)) return;
+    hint('ищем в ЕГРЮЛ…');
+    try {
+      const r = await j('/api/inn/' + v);
+      S.dadata = r; showEgrul(r);
+      if (!$('name').value || !S.touchedName) { $('name').value = r.name; S.touchedName = false; }
+      if (r.okved) $('okved').value = r.okved;
+      $('okvedExtra').value = (r.okvedExtra || []).join(', ');
+      if (!S.touchedInd && r.industry) selectIndustry(r.industry);
+      if (r.employees != null && !+$('employees').value) $('employees').value = r.employees;
+      hint(r.cached ? 'данные из кэша' : 'данные из ЕГРЮЛ');
+    } catch (e) { hint(e.message); }
   });
 })().catch(e => show(e.message));
+
 function syncArea() { $('areaRow').style.visibility = $('premises').value === 'none' ? 'hidden' : 'visible'; }
 $('premises').onchange = syncArea;
-function show(t, ok) { $('msg').textContent = t; $('msg').className = 'msg ' + (ok ? 'ok' : 'err'); }
+
 $('f').addEventListener('submit', async e => {
-  e.preventDefault(); const ind = document.querySelector('[name=industry]:checked');
+  e.preventDefault();
+  if (S.readOnly) return;
+  const ind = selectedIndustry();
   if (!$('name').value.trim()) return show('Укажите название компании');
   if (!ind) return show('Выберите вид деятельности');
-  const flags = {}; document.querySelectorAll('[data-flag]').forEach(c => { flags[c.dataset.flag] = c.checked; });
+  collectFlags();
+  const d = S.dadata || {};
   $('go').disabled = true;
   try {
-    const r = await j('/api/company', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: $('name').value, inn: $('inn').value, okved: $('okved').value, role: $('role').value, industry: ind.value, employees: +$('employees').value, area: +$('area').value, premises: $('premises').value, flags }) });
-    show(`Готово: к вашему бизнесу применимо требований — ${r.applicable}. Открываем…`, true); setTimeout(() => { location.href = '/'; }, 700);
+    const r = await j('/api/company', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+      name: $('name').value, inn: $('inn').value, okved: $('okved').value,
+      okved_extra: $('okvedExtra').value.split(',').map(x => x.trim()).filter(Boolean),
+      role: $('role').value, industry: ind, employees: +$('employees').value, area: +$('area').value, premises: $('premises').value,
+      flags: S.flags, ogrn: d.ogrn || '', legal_form: d.legalForm || '', registered_at: d.registeredAt || '',
+      address: d.address || '', status: d.status || '',
+    }) });
+    renderOnb(r.onboarding);
+    try {
+      localStorage.setItem('bz_profile', JSON.stringify({
+        name: $('name').value, inn: $('inn').value, okved: $('okved').value,
+        okvedExtra: $('okvedExtra').value.split(',').map(x => x.trim()).filter(Boolean),
+        role: $('role').value, industry: ind, employees: +$('employees').value, area: +$('area').value,
+        premises: $('premises').value, flags: S.flags,
+      }));
+    } catch (_) { /* приватный режим */ }
+    show(`Готово: к вашему бизнесу применимо требований — ${r.applicable}. Открываем…`, true);
+    setTimeout(() => { location.href = '/'; }, 800);
   } catch (err) { show(err.message); $('go').disabled = false; }
 });
+
 $('out').onclick = async e => { e.preventDefault(); await fetch('/api/auth/logout', { method: 'POST' }); location.href = '/login'; };
+
+// Переход из онбординга: /profile?step=company|activity|place|flags — прокрутить к нужному блоку.
+{
+  const step = new URLSearchParams(location.search).get('step');
+  const map = { company: 'sCompany', activity: 'sActivity', place: 'sPlace', flags: 'sFlags' };
+  const el = step && map[step] ? $(map[step]) : null;
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.classList.add('hl-step');
+    setTimeout(() => el.classList.remove('hl-step'), 1600);
+  }
+  if (step === 'team') location.replace('/#team');
+}
 </script>
 </body>
 </html>

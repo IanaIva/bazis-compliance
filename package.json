@@ -14,6 +14,7 @@
     "ingest:inbox": "node scripts/ingest.js --inbox-only",
     "train": "node scripts/train.js",
     "monitor": "node scripts/monitor.js",
+    "migrate:supabase": "node scripts/migrate-to-supabase.mjs",
     "eval": "node scripts/eval-rag.js",
     "test": "node --test tests/"
   },

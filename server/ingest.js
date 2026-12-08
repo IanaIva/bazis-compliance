@@ -4,12 +4,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as cheerio from 'cheerio';
 import { cfg } from './config.js';
-import { db, q, kv, tx, f32ToBlob } from './db.js';
+import * as sb from './supabase.js';
+import * as kv from './kv.js';
 import { chunkParagraphs, norm, sha } from './text.js';
 import { embed } from './embed.js';
 import { SOURCES } from './sources.js';
 import * as ips from './ips.js';
-import { dropDocIndex, indexDoc } from './vecstore.js';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
 const BASE = 'https://base.garant.ru';
@@ -73,7 +73,7 @@ function tocLinks($, g) {
 
 export async function resolveSource(src, log = () => {}) {
   if (src.g) return src.g;
-  const cached = q.get('SELECT source_url FROM documents WHERE code = ?', src.code);
+  const cached = await sb.one(`documents?select=source_url&code=eq.${encodeURIComponent(src.code)}`);
   const m0 = cached && /garant\.ru\/(\d+)/.exec(cached.source_url); if (m0) return +m0[1];
   const html = await fetchHtml(`${BASE}/${src.find.from}/`, { cacheKey: `find_${src.find.from}`, maxAgeH: 24 * 30 });
   const $ = cheerio.load(html); let id = null;
@@ -90,8 +90,8 @@ export async function resolveSource(src, log = () => {}) {
 export async function fetchSource(src, { maxAgeH = 0, log = () => {} } = {}) {
   if (src.ips && process.env.INGEST_SOURCE !== 'garant') {
     // официальный источник: номер документа в ИПС ищется один раз и запоминается
-    let r = kv.get('ips:' + src.code);
-    if (!r) { const x = await ips.resolve(src.ips, log); if (x) kv.set('ips:' + src.code, r = { nd: x.nd, bpas: x.bpas, title: x.title, status: x.status }); }
+    let r = await kv.get('ips:' + src.code);
+    if (!r) { const x = await ips.resolve(src.ips, log); if (x) { await kv.set('ips:' + src.code, r = { nd: x.nd, bpas: x.bpas, title: x.title, status: x.status }); } }
     if (r) { const d = await ips.fetchDoc(r.nd, r.bpas, { maxAgeH }); return { title: r.title, url: d.url, paras: d.paras, status: /Утратил/.test(r.status) ? 'не действует' : '', partial: false }; }
     if (!src.g && !src.find) throw new Error('акт не найден в ИПС pravo.gov.ru');
     log('  в ИПС не найден — беру из запасного источника');
@@ -126,32 +126,40 @@ export async function storeDocument({ code, title, short, authority = '', url = 
   const chunks = chunkParagraphs(paras).map((c, i) => ({ ...c, pos: i, hash: sha(c.ref + '|' + c.text) }));
   if (chunks.length < 1) throw new Error('в документе не найден текст');
   const contentHash = sha(chunks.map(c => c.hash).join(''));
-  const old = q.get('SELECT * FROM documents WHERE code = ?', code);
+  const old = await sb.one(`documents?select=*&code=eq.${encodeURIComponent(code)}`);
   const now = new Date().toISOString();
-  if (old && old.content_hash === contentHash) { q.run('UPDATE documents SET checked_at = ?, edition_note = ? WHERE id = ?', now, status, old.id); return { id: old.id, changed: false, chunks: chunks.length, added: 0, removed: 0 }; }
-  const prev = old ? q.all('SELECT hash, emb, ref FROM chunks WHERE doc_id = ?', old.id) : [];
-  const prevMap = new Map(prev.map(p => [p.hash, p.emb]));
+  const prev = old ? await sb.select(`chunks?select=id,hash,embedding&doc_id=eq.${old.id}`) : [];
+  // Ранний выход допустим, только если в базе лежит весь индекс документа. После прерванного ingest хэш текста
+  // совпадает, а фрагментов может не быть — без этой проверки они не восстановятся никогда.
+  if (old && old.content_hash === contentHash && prev.length === chunks.length) { await sb.update('documents', `id=eq.${old.id}`, { checked_at: now, edition_note: status }); return { id: old.id, changed: false, chunks: chunks.length, added: 0, removed: 0 }; }
+  // текст тот же, восстановлен только потерянный индекс — это не смена редакции, уведомления не создаются
+  if (old && old.content_hash === contentHash) silent = true;
+  const prevMap = new Map(prev.map(p => [p.hash, p.embedding]));
   const fresh = chunks.filter(c => !prevMap.has(c.hash));
   log(`  ${code}: ${chunks.length} фрагментов, новых ${fresh.length} — считаю эмбеддинги`);
   const embs = await embed(fresh.map(c => `${short}. ${c.heading}\n${c.text}`), 'passage', { onProgress: (a, b) => a % 160 === 0 && log(`    ${a}/${b}`) });
-  fresh.forEach((c, i) => { c.emb = f32ToBlob(embs[i]); });
+  fresh.forEach((c, i) => { c.emb = embs[i]; });
   const newHashes = new Set(chunks.map(c => c.hash)), removed = prev.filter(p => !newHashes.has(p.hash));
   const valid = (/действу\S+ до (\d{1,2}) (\S+) (\d{4}) г/.exec(paras.slice(0, 40).map(p => p.text).join(' ')) || null);
   const MON = ['январ', 'феврал', 'март', 'апрел', 'ма', 'июн', 'июл', 'август', 'сентябр', 'октябр', 'ноябр', 'декабр'];
   const validUntil = valid ? (() => { const mi = MON.findIndex(m => valid[2].startsWith(m) && (m !== 'ма' || /^ма[яй]/.test(valid[2]))); return mi < 0 ? null : `${valid[3]}-${String(mi + 1).padStart(2, '0')}-${valid[1].padStart(2, '0')}`; })() : null;
-  const id = tx(() => {
-    let docId = old?.id;
-    if (old) q.run('UPDATE documents SET title=?, short=?, authority=?, source_url=?, content_hash=?, edition_note=?, valid_until=?, fetched_at=?, checked_at=?, chunk_count=? WHERE id=?', title, short, authority, url, contentHash, status, validUntil, now, now, chunks.length, old.id);
-    else docId = q.run('INSERT INTO documents (code, title, short, authority, source_url, origin, content_hash, edition_note, valid_until, fetched_at, checked_at, chunk_count) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', code, title, short, authority, url, origin, contentHash, status, validUntil, now, now, chunks.length).lastInsertRowid;
-    if (old) dropDocIndex(docId);
-    q.run('DELETE FROM chunks WHERE doc_id = ?', docId);
-    const ins = db.prepare('INSERT INTO chunks (doc_id, pos, ref, heading, text, hash, emb) VALUES (?,?,?,?,?,?,?)');
-    for (const c of chunks) ins.run(docId, c.pos, c.ref, c.heading, c.text, c.hash, c.emb || prevMap.get(c.hash));
-    indexDoc(Number(docId)); // векторная база и лексический индекс
-    if (old && !silent) q.run('INSERT INTO doc_changes (doc_id, added, removed, refs, sample) VALUES (?,?,?,?,?)', docId, fresh.length, removed.length,
-      JSON.stringify([...new Set(fresh.map(c => c.ref).filter(Boolean))].slice(0, 30)), (fresh[0]?.text || '').slice(0, 600));
-    return Number(docId);
-  });
+  let docId = old?.id;
+  if (old) {
+    await sb.update('documents', `id=eq.${old.id}`, { title, short, authority, source_url: url, content_hash: contentHash, edition_note: status, valid_until: validUntil, fetched_at: now, checked_at: now, chunk_count: chunks.length });
+  } else {
+    const [d] = await sb.insert('documents', { code, title, short, authority, source_url: url, origin, content_hash: contentHash, edition_note: status, valid_until: validUntil, fetched_at: now, checked_at: now, chunk_count: chunks.length });
+    docId = d.id;
+  }
+  // Фрагменты переписываются целиком, но сначала вставляются новые строки и только потом удаляются прежние.
+  // Обратный порядок оставлял документ без индекса, если процесс прерывался между удалением и вставкой
+  // (обрыв загрузки, рестарт сервера). Теперь в худшем случае останутся лишние строки — их уберёт следующий ingest.
+  const rows = chunks.map(c => ({ doc_id: Number(docId), pos: c.pos, ref: c.ref, heading: c.heading, text: c.text, hash: c.hash,
+    embedding: c.emb ? sb.vecText(c.emb) : (prevMap.get(c.hash) ?? null) }));
+  for (let i = 0; i < rows.length; i += 200) await sb.insert('chunks', rows.slice(i, i + 200), { prefer: 'return=minimal' });
+  for (let i = 0; i < prev.length; i += 300) await sb.remove('chunks', `id=in.(${prev.slice(i, i + 300).map(p => p.id).join(',')})`);
+  if (old && !silent) await sb.insert('doc_changes', { doc_id: Number(docId), added: fresh.length, removed: removed.length,
+    refs: [...new Set(fresh.map(c => c.ref).filter(Boolean))].slice(0, 30), sample: (fresh[0]?.text || '').slice(0, 600) }, { prefer: 'return=minimal' });
+  const id = Number(docId);
   return { id, changed: !!old && !silent, reindexed: true, isNew: !old, chunks: chunks.length, added: fresh.length, removed: removed.length, freshChunks: fresh };
 }
 
@@ -164,13 +172,13 @@ export async function ingestSources({ only = null, maxAgeH = 24 * 7, silent = fa
       log(`→ ${src.short}`);
       const doc = await fetchSource(src, { maxAgeH, log });
       if (doc.status) log(`  ! источник помечает документ как «${doc.status}»`);
-      const exists = q.get('SELECT source_url FROM documents WHERE code = ?', src.code);
+      const exists = await sb.one(`documents?select=source_url&code=eq.${encodeURIComponent(src.code)}`);
       // переход на другой источник текста — не «изменение редакции»: уведомления не создаются
-      const host = u => (/^https?:\/\/([^/]+)/.exec(u || '') || [])[1], wasPartial = kv.get('partial:' + src.code) === true || (!!exists && host(exists.source_url) !== host(doc.url));
+      const host = u => (/^https?:\/\/([^/]+)/.exec(u || '') || [])[1], wasPartial = (await kv.get('partial:' + src.code)) === true || (!!exists && host(exists.source_url) !== host(doc.url));
       if (doc.partial && exists && !wasPartial) { res.push({ code: src.code, error: 'часть страниц недоступна — оставлена прежняя версия' }); log('  ! часть страниц недоступна — оставлена прежняя версия'); continue; }
       // переход от неполной загрузки к полной и смена способа разбиения — не «изменение редакции»
       const r = await storeDocument({ code: src.code, title: doc.title, short: src.short, authority: src.authority, url: doc.url, paras: doc.paras, status: doc.status }, { log, silent: wasPartial || silent });
-      kv.set('partial:' + src.code, !!doc.partial);
+      await kv.set('partial:' + src.code, !!doc.partial);
       res.push({ code: src.code, ...r, status: doc.status, partial: doc.partial }); log(`  ✓ ${r.chunks} фрагментов${doc.partial ? ' (неполный текст — повторите загрузку позже)' : ''}${r.changed ? ` (изменено: +${r.added} −${r.removed})` : ''}`);
     } catch (e) {
       res.push({ code: src.code, error: e.message }); log(`  ✗ ${src.code}: ${e.message}`);

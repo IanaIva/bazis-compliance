@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Базис.Комплаенс — карта RAG и перечень НПА</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 18mm; }
+  @page :first { margin: 0; }
+  * { box-sizing: border-box; }
+  body { font: 10.5pt/1.45 "Segoe UI", Arial, sans-serif; color: #1f2d3d; margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1, h2, h3 { font-weight: 700; margin: 0 0 6px; }
+  h2 { font-size: 16pt; margin: 0 0 4px; padding-bottom: 5px; border-bottom: 2px solid #2f5d3a; }
+  h3 { font-size: 12pt; margin: 14px 0 4px; }
+  .cover { height: 297mm; padding: 28mm 20mm; background: #f4f7fa; display: flex; flex-direction: column; justify-content: space-between; page-break-after: always; }
+  .cover .eyebrow { font-size: 10pt; letter-spacing: .16em; text-transform: uppercase; color: #2f5d3a; font-weight: 700; }
+  .cover h1 { font-size: 30pt; line-height: 1.15; margin: 14mm 0 6mm; }
+  .cover .sub { font-size: 13pt; color: #4a5a6a; max-width: 130mm; }
+  .cover .meta { font-size: 9.5pt; color: #5b6b7d; }
+  .cover .nums { display: flex; gap: 10mm; margin: 10mm 0; }
+  .cover .nums div { border-top: 2px solid #d08a3c; padding-top: 4px; }
+  .cover .nums b { display: block; font-size: 22pt; }
+  section { page-break-before: always; }
+  section.first { page-break-before: auto; }
+  p { margin: 0 0 7px; }
+  .lead { color: #4a5a6a; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  th { text-align: left; background: #eef6ef; border-bottom: 1.5px solid #6f9a76; padding: 5px 6px; font-weight: 600; }
+  td { border-bottom: 1px solid #e2e8ee; padding: 4px 6px; vertical-align: top; }
+  tr.grp td { background: #f4f7fa; font-weight: 700; padding-top: 8px; color: #2f5d3a; }
+  .num { text-align: right; white-space: nowrap; }
+  .code { color: #5b6b7d; font-family: Consolas, monospace; font-size: 8.5pt; }
+  .warn { color: #b45309; font-size: 8.5pt; }
+  .step { border-left: 4px solid #6f9a76; padding: 2px 0 2px 12px; margin: 0 0 14px; page-break-inside: avoid; }
+  .step.part { border-left-color: #d08a3c; }
+  .step h3 { margin-top: 0; }
+  .badge { display: inline-block; font-size: 8pt; font-weight: 700; padding: 1px 7px; border-radius: 10px; vertical-align: 3px; margin-left: 6px; }
+  .badge.ok { background: #dcecdf; color: #245c31; }
+  .badge.part { background: #fbe8cf; color: #8a4b06; }
+  .step ul { margin: 5px 0 6px; padding-left: 18px; }
+  .step li { margin: 2px 0; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: #f0f3f6; padding: 0 3px; border-radius: 3px; }
+  .gap { background: #fff7ed; border-left: 3px solid #d08a3c; padding: 6px 9px; font-size: 9.5pt; margin-top: 6px; }
+  .diagram { width: 100%; page-break-inside: avoid; }
+  .diagram svg { width: 100%; height: auto; }
+  .note { font-size: 8.5pt; color: #5b6b7d; margin-top: 6px; }
+  .toc { columns: 2; font-size: 10pt; }
+  .toc div { padding: 3px 0; border-bottom: 1px dotted #c3ced9; }
+  .footer { position: fixed; bottom: 6mm; left: 0; right: 0; text-align: center; font-size: 8pt; color: #8a97a5; }
+</style></head>
+<body>
+
+<div class="cover">
+  <div>
+    <div class="eyebrow">Базис.Комплаенс · техническая документация</div>
+    <h1>RAG-система по базе нормативных актов</h1>
+    <div class="sub">Карта реализации по семи шагам сборки RAG, схема пайплайна, диаграмма последовательности запроса и полный перечень актов, которые находятся в базе.</div>
+    <div class="nums">
+      <div><b>134</b>актов в базе</div>
+      <div><b>27 580</b>фрагментов</div>
+      <div><b>384</b>измерения вектора</div>
+      <div><b>7</b>правил в инструкции</div>
+    </div>
+  </div>
+  <div class="meta">
+    Состояние базы: последняя загрузка 04.12.2026, последняя проверка 04.12.2026.<br>
+    Источники: ГАРАНТ — 37, ИПС «Законодательство России» — 97.<br>
+    Генерация ответов: GigaChat-2-Max · эмбеддинги: multilingual-e5-small (локально) · хранилище: SQLite.
+  </div>
+</div>
+
+<section class="first">
+  <h2>Что это за документ</h2>
+  <p class="lead">Сервис «Базис.Комплаенс» отвечает на вопросы малого бизнеса об обязательных требованиях: что требует закон, какие документы нужны, чем грозит нарушение. Ответ строится не по памяти модели, а по фрагментам нормативных актов, которые лежат в собственной базе, — каждое утверждение сопровождается ссылкой на конкретную статью.</p>
+  <p>Ниже — карта того, что уже сделано в системе, в порядке этапов сборки RAG: от сбора данных до оценки качества. Для каждого этапа указано, как он реализован в коде, какие параметры выбраны и что пока не закрыто. Затем — схема всего пайплайна, диаграмма последовательности обработки вопроса и полный перечень актов, доступных системе на момент выгрузки.</p>
+
+  <h3>Состав базы</h3>
+  <table>
+    <tr><th>Вид акта</th><th class="num">Актов</th><th class="num">Фрагментов</th></tr>
+    <tr><td>Федеральный закон</td><td class="num">67</td><td class="num">16175</td></tr><tr><td>Правительство РФ</td><td class="num">28</td><td class="num">3197</td></tr><tr><td>Ведомственный акт</td><td class="num">18</td><td class="num">3323</td></tr><tr><td>Закон города Москвы</td><td class="num">7</td><td class="num">424</td></tr><tr><td>Роспотребнадзор</td><td class="num">6</td><td class="num">3439</td></tr><tr><td>Правительство Москвы</td><td class="num">4</td><td class="num">722</td></tr><tr><td>Закон РФ</td><td class="num">2</td><td class="num">225</td></tr><tr><td>Минтруд России</td><td class="num">1</td><td class="num">47</td></tr><tr><td>МЧС России</td><td class="num">1</td><td class="num">28</td></tr>
+    <tr><td><b>Итого</b></td><td class="num"><b>134</b></td><td class="num"><b>27580</b></td></tr>
+  </table>
+  <p class="note">С пометкой о недействующей редакции: ПП РФ № 922 (средняя заработная плата), ПП РФ № 749 (служебные командировки).</p>
+
+  <h3>Содержание</h3>
+  <div class="toc">
+    <div>1. Карта реализации по семи шагам</div>
+    <div>2. Схема RAG-пайплайна</div>
+    <div>3. Диаграмма последовательности запроса</div>
+    <div>4. Полный перечень нормативных актов</div>
+  </div>
+</section>
+
+<section>
+  <h2>1. Карта реализации по семи шагам</h2>
+  <p class="lead">Каждый шаг сопоставлен с рекомендациями методики сборки RAG. Отметка «сделано» означает, что механизм работает на текущей базе; «частично» — что реализована основная часть, но есть известное ограничение.</p>
+  
+  <div class="step ">
+    <h3>Шаг 1. Сбор и подготовка данных<span class="badge ok">сделано</span></h3>
+    <p>База — 134 нормативных актов из двух официально-правовых источников: ГАРАНТ (37 акт.) и ИПС «Законодательство России» pravo.gov.ru (97 акт.). Загрузчик <code>server/ingest.js</code> тянет текст страницы, режет HTML через cheerio и отбирает только абзацы норм: справки об изменениях, комментарии правовой системы и упоминания «Утратил силу» отбрасываются. Для законов текст добирается по оглавлению — главы, статьи, приложения, каждая страница кэшируется на диск (<code>data/raw</code>), между запросами пауза 1,5 с, после трёх отказов подряд загрузка останавливается и продолжается с того же места при следующем запуске.</p>
+    <ul><li>Дедупликация по хэшу содержимого: акт сравнивается с предыдущей версией целиком и по фрагментам, при неизменности обновляется только отметка проверки.</li><li>Метаданные у каждого акта: код, краткое и полное название, орган, URL источника, дата получения и проверки, число фрагментов, пометка редакции («не действует», «утратил силу»), срок действия в редакции.</li><li>Мониторинг редакций: <code>server/monitor.js</code> сверяет акты по расписанию (интервал 24 ч), пишет историю изменений <code>doc_changes</code> и отбирает новые публикации по профилю компании через GigaChat-судью.</li><li>Свои документы: PDF, DOCX, TXT, MD, HTML — извлекаются unpdf и mammoth, кладутся в общую базу как отдельный источник (origin = upload).</li></ul>
+    <div class="gap"><b>Ограничение:</b> OCR сканов не подключён: PDF без текстового слоя отклоняется с явной ошибкой. Таблицы и приложения разбираются как обычный текст — структура таблицы не сохраняется.</div>
+  </div>
+  <div class="step ">
+    <h3>Шаг 2. Разбиение на чанки<span class="badge ok">сделано</span></h3>
+    <p>Чанкинг — по смысловым границам, как и советует гайд для нормативных документов: <code>chunkParagraphs</code> в <code>server/text.js</code> режет текст по статьям и пунктам, а не по фиксированному числу токенов. Фрагмент начинается со статьи (<code>ст. 20.4</code>) или пункта (<code>п. 60</code>), предел — 1400 символов, минимум для склейки — 250.</p>
+    <ul><li>В среднем 206 фрагмент(ов) на акт; самый крупный — КоАП. Всего 27580 фрагментов.</li><li>Каждый чанк несёт заголовок раздела и статьи («Глава 4 · Статья 13.7») — фрагмент остаётся понятным в отрыве от документа, ровно тот приём, который гайд называет хорошей практикой.</li><li>Длинная статья не обрывается на полуслове: продолжение помечается «(продолжение)» и сохраняет номер статьи, по которому ищется точной ссылкой.</li><li>Точная ссылка <code>ref</code> у фрагмента позволяет поиску достать статью по номеру, а не только по смыслу, — это используется и в плане поиска, и в карточке требования.</li></ul>
+    <div class="gap"><b>Ограничение:</b> Перекрытия (overlap) нет: вместо него — заголовок в каждом фрагменте и привязка к статье. Для табличных приложений границы определяются грубее.</div>
+  </div>
+  <div class="step ">
+    <h3>Шаг 3. Векторизация<span class="badge ok">сделано</span></h3>
+    <p>Эмбеддинги считает локальная модель <b>multilingual-e5-small</b> (ONNX, квантование q8, CPU) — <code>server/embed.js</code>. Размерность вектора 384. Данные наружу не уходят: векторизация идёт на машине, где работает сервис.</p>
+    <ul><li>Модель асимметричная, как советует гайд: фрагменты кодируются с префиксом <code>passage:</code>, вопрос — с префиксом <code>query:</code>. Это тот же приём, что в Yandex Text Embeddings v2 (doc/query).</li><li>В текст фрагмента перед векторизацией подмешивается название акта и заголовок статьи — короткий кусок легче найти, когда в векторе есть контекст.</li><li>Инкрементальность: при перезаливке акта эмбеддинг считается только для новых фрагментов, старые переиспользуются по хэшу.</li><li>Модель выбрана по критериям гайда: русский язык, малый размер и CPU-скорость, 384 измерения, нулевая стоимость векторизации корпуса.</li></ul>
+    <div class="gap"><b>Ограничение:</b> MTEB-бенчмарк для этой модели не прогонялся — выбор сделан по размеру и языку. Смена модели требует полной переиндексации корпуса.</div>
+  </div>
+  <div class="step ">
+    <h3>Шаг 4. Индекс и хранение векторов<span class="badge ok">сделано</span></h3>
+    <p>Хранилище — одна SQLite-база (<code>data/app.db</code>): таблица фрагментов как источник истины, поверх неё два индекса — векторный <b>sqlite-vec</b> (vec0, косинусная метрика) и лексический <b>FTS5</b> (BM25). Отдельного сервера векторной БД нет, и для базы такого размера он не нужен.</p>
+    <ul><li>В индексах сейчас 27580 векторов и 27580 записей FTS — совпадает с числом фрагментов.</li><li>Согласованность проверяется при старте: <code>ensureIndex</code> сверяет счётчики и при расхождении пересобирает оба индекса целиком (<code>reindexAll</code>).</li><li>Индексы обновляются точечно при записи и удалении документа (<code>indexDoc</code> / <code>dropDocIndex</code>) — переиндексация всего корпуса не нужна.</li><li>FTS-токенизация склеивает номера («5.27.1», «152-фз») в один токен, чтобы статья и номер закона искались точно.</li></ul>
+    <div class="gap"><b>Ограничение:</b> Ограничение — один процесс и локальный диск: горизонтального масштабирования нет. Для текущего объёма это скорее достоинство (бэкап — один файл), но при росте базы на порядок потребуется отдельное хранилище.</div>
+  </div>
+  <div class="step ">
+    <h3>Шаг 5. Retriever: гибридный поиск<span class="badge ok">сделано</span></h3>
+    <p>Поиск гибридный и с планированием, как в рекомендациях гайда: перед поиском GigaChat составляет план (<code>server/planner.js</code>) — к какому пункту чек-листа относится вопрос, в каких актах искать, какими словами (языком актов), вопрос ли это об ответственности. План задаёт и число фрагментов k (6–8). Затем <code>server/search.js</code> объединяет векторный поиск (топ-40) с полнотекстовым BM25 по правилу RRF с весами.</p>
+    <ul><li>Слияние рангов RRF (k = 60) с весами: вектор 1,0 · BM25 1,0 · поиск внутри выбранных актов 1,0 / 0,5 · уточняющие запросы 0,5 · точная ссылка на статью 4,0.</li><li>Точная ссылка («ст. 136 ТК») достаётся напрямую по номеру статьи и весит вчетверо — редкий термин и номер не должны зависеть от эмбеддинга.</li><li>Персонализация: акты, на которые ссылаются применимые к компании требования, получают множитель 1,25.</li><li>Разнообразие выдачи: не больше двух фрагментов из одной статьи (три — если статья названа в вопросе), чтобы в контекст попали разные нормы.</li><li>Расширение запроса синонимами: ККТ → «контрольно-кассовая техника», СОУТ → «специальная оценка условий труда», ТКО → «твёрдые коммунальные отходы» и ещё два десятка пар.</li><li>Отсечение не по теме: если близость лучшего фрагмента базы ниже 0,82 (порог подобран на контрольных вопросах), ответ «в базе НПА этого нет» вместо случайных цитат.</li><li>На большой базе модели показываются не все акты, а 40 ближайших к вопросу (<code>candidateDocs</code>) — иначе список не помещается в запрос.</li></ul>
+    <div class="gap"><b>Ограничение:</b> Кроссэнкодер-реранкера нет. Его роль частично играют каталог требований (ближайшие требования подсказывают акт и статью) и поиск внутри выбранных актов. Фильтров по правам доступа нет — база общая и публичная по смыслу.</div>
+  </div>
+  <div class="step ">
+    <h3>Шаг 6. Генерация ответа<span class="badge ok">сделано</span></h3>
+    <p>Ответ пишет <b>GigaChat-2-Max</b> строго по найденным фрагментам (<code>server/rag.js</code>). Системная инструкция содержит семь правил: ссылка <code>[n]</code> после каждого утверждения, никаких знаний вне фрагментов, честное «в базе не нашлось», 2–5 предложений простым языком, учёт профиля компании, штраф — для организационной формы компании, исключения — близко к тексту нормы.</p>
+    <ul><li>Схема-guided ответ (SGR): модель возвращает JSON с полями по порядку — <code>evidence</code> (что полезного в каждом фрагменте), <code>answerable</code>, <code>cite</code>, <code>answer</code>. Сначала оценка фрагментов, потом решение, потом текст — меньше галлюцинаций.</li><li>Проверка обоснованности: если в ответе нет ни одной ссылки на фрагмент, он отбрасывается и заменяется дословными цитатами.</li><li>Перенумерация ссылок по порядку появления; в ответе — источник, статья и ссылка на текст акта.</li><li>В внешнюю модель уходит только организационная форма и признаки профиля (ОКВЭД, площадь, работники) — без названия компании и ИНН.</li><li>Резервный режим без LLM: дословные цитаты из найденных норм, если GigaChat недоступен или ключ не задан.</li></ul>
+    <div class="gap"><b>Ограничение:</b> При недоступности GigaChat сервис не молчит, а переходит в цитатный режим — для юриста это допустимо, но связного ответа в этот момент нет.</div>
+  </div>
+  <div class="step part">
+    <h3>Шаг 7. Оценка качества<span class="badge part">частично</span></h3>
+    <p>Оценка разложена по компонентам, как в гайде: <code>npm run eval</code> меряет поиск (попал ли нужный акт и статья в выдачу), <code>scripts/eval-answer.js</code> — сквозной ответ (попала ли нужная норма в ссылки, сколько ссылок лишних, сколько вопросов осталось без ответа модели, время), <code>scripts/eval-route.js</code> — привязку вопроса к пункту чек-листа, <code>scripts/bench-zeroshot.js</code> — качество классификатора применимости.</p>
+    <ul><li>Регрессионный набор — контрольные вопросы в <code>scripts/eval-cases.js</code>: пары «вопрос → акт → статья». Часть вопросов (EXTRA) добавлена позже и в подборе порогов не участвовала — честная проверка.</li><li>Порог близости 0,82 и веса слияния подбирались именно на этих вопросах; прогон повторяется при каждом изменении пайплайна.</li><li>Юнит-тесты и smoke-тесты: <code>npm test</code> (<code>tests/unit.test.js</code>, <code>tests/smoke.mjs</code>).</li></ul>
+    <div class="gap"><b>Ограничение:</b> Нет метрик recall@k и MRR в явном виде и нет автоматического прогона в CI. Метрики галлюцинаций (groundedness) оцениваются косвенно — через долю ответов без ссылок.</div>
+  </div>
+</section>
+
+<section>
+  <h2>2. Схема RAG-пайплайна</h2>
+  <p class="lead">Слева — подготовка базы: акты загружаются, разбираются на фрагменты, векторизуются и попадают в два индекса. Справа — путь вопроса: план поиска, гибридная выдача, отсечение нерелевантного и генерация ответа строго по найденным нормам.</p>
+  <div class="diagram">
+<svg viewBox="0 0 1000 760" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b6b7d"/>
+    </marker>
+    <marker id="arrW" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <text x="30" y="30" font-size="17" font-weight="700" fill="#1f2d3d">Индексация базы (офлайн)</text>
+  <text x="530" y="30" font-size="17" font-weight="700" fill="#1f2d3d">Ответ на вопрос (онлайн)</text>
+
+  <g>
+      <rect x="30" y="52" width="440" height="68" rx="9" fill="#f4f7fa" stroke="#c3ced9" stroke-width="1.4"/>
+      <text x="46" y="78" font-size="15" font-weight="600" fill="#1f2d3d">Источники: 134 актов</text>
+      <text x="46" y="100" font-size="12" fill="#5b6b7d">ГАРАНТ · pravo.gov.ru · свои файлы</text>
+      <line x1="250" y1="120" x2="250" y2="146" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+    </g><g>
+      <rect x="30" y="148" width="440" height="68" rx="9" fill="#f4f7fa" stroke="#c3ced9" stroke-width="1.4"/>
+      <text x="46" y="174" font-size="15" font-weight="600" fill="#1f2d3d">fetchHtml</text>
+      <text x="46" y="196" font-size="12" fill="#5b6b7d">кэш на диск, пауза 1,5 с, стоп после 3 отказов</text>
+      <line x1="250" y1="216" x2="250" y2="242" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+    </g><g>
+      <rect x="30" y="244" width="440" height="68" rx="9" fill="#f4f7fa" stroke="#c3ced9" stroke-width="1.4"/>
+      <text x="46" y="270" font-size="15" font-weight="600" fill="#1f2d3d">parsePage (cheerio)</text>
+      <text x="46" y="292" font-size="12" fill="#5b6b7d">абзацы норм; справки и комментарии отброшены</text>
+      <line x1="250" y1="312" x2="250" y2="338" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+    </g><g>
+      <rect x="30" y="340" width="440" height="68" rx="9" fill="#f4f7fa" stroke="#c3ced9" stroke-width="1.4"/>
+      <text x="46" y="366" font-size="15" font-weight="600" fill="#1f2d3d">storeDocument</text>
+      <text x="46" y="388" font-size="12" fill="#5b6b7d">хэши фрагментов → дедуп, сравнение редакций</text>
+      <line x1="250" y1="408" x2="250" y2="434" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+    </g><g>
+      <rect x="30" y="436" width="440" height="68" rx="9" fill="#f4f7fa" stroke="#c3ced9" stroke-width="1.4"/>
+      <text x="46" y="462" font-size="15" font-weight="600" fill="#1f2d3d">chunkParagraphs</text>
+      <text x="46" y="484" font-size="12" fill="#5b6b7d">по статьям и пунктам, ≤ 1400 симв., заголовок в чанке</text>
+      <line x1="250" y1="504" x2="250" y2="530" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+    </g><g>
+      <rect x="30" y="532" width="440" height="68" rx="9" fill="#f4f7fa" stroke="#c3ced9" stroke-width="1.4"/>
+      <text x="46" y="558" font-size="15" font-weight="600" fill="#1f2d3d">embed «passage:»</text>
+      <text x="46" y="580" font-size="12" fill="#5b6b7d">multilingual-e5-small, ONNX q8, 384</text>
+      <line x1="250" y1="600" x2="250" y2="626" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+    </g><g>
+      <rect x="30" y="628" width="440" height="68" rx="9" fill="#eef6ef" stroke="#6f9a76" stroke-width="1.4"/>
+      <text x="46" y="654" font-size="15" font-weight="600" fill="#1f2d3d">SQLite: chunks + vec0 + FTS5</text>
+      <text x="46" y="676" font-size="12" fill="#5b6b7d">27580 векторов · 27580 записей BM25</text>
+      
+    </g>
+
+  <g>
+      <rect x="530" y="52" width="440" height="60" rx="9" fill="#f4f7fa" stroke="#c3ced9" stroke-width="1.4"/>
+      <text x="546" y="76" font-size="15" font-weight="600" fill="#1f2d3d">Вопрос владельца бизнеса</text>
+      <text x="546" y="97" font-size="12" fill="#5b6b7d">+ профиль компании из чек-листа</text>
+      <line x1="750" y1="112" x2="750" y2="126" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+    </g><g>
+      <rect x="530" y="128" width="440" height="60" rx="9" fill="#f4f7fa" stroke="#c3ced9" stroke-width="1.4"/>
+      <text x="546" y="152" font-size="15" font-weight="600" fill="#1f2d3d">expand: синонимы</text>
+      <text x="546" y="173" font-size="12" fill="#5b6b7d">ККТ → касса, СОУТ → спецоценка, ТКО → отходы</text>
+      <line x1="750" y1="188" x2="750" y2="202" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+    </g><g>
+      <rect x="530" y="204" width="440" height="60" rx="9" fill="#f4f7fa" stroke="#c3ced9" stroke-width="1.4"/>
+      <text x="546" y="228" font-size="15" font-weight="600" fill="#1f2d3d">planner (GigaChat JSON / regex)</text>
+      <text x="546" y="249" font-size="12" fill="#5b6b7d">акты · уточняющие запросы · «о штрафе?» · пункт чек-листа</text>
+      <line x1="750" y1="264" x2="750" y2="278" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+    </g><g>
+      <rect x="530" y="280" width="440" height="60" rx="9" fill="#f4f7fa" stroke="#c3ced9" stroke-width="1.4"/>
+      <text x="546" y="304" font-size="15" font-weight="600" fill="#1f2d3d">embed «query:»</text>
+      <text x="546" y="325" font-size="12" fill="#5b6b7d">тот же энкодер, префикс для вопроса</text>
+      <line x1="750" y1="340" x2="750" y2="354" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+    </g><g>
+      <rect x="530" y="356" width="440" height="60" rx="9" fill="#f4f7fa" stroke="#c3ced9" stroke-width="1.4"/>
+      <text x="546" y="380" font-size="15" font-weight="600" fill="#1f2d3d">Гибридный поиск</text>
+      <text x="546" y="401" font-size="12" fill="#5b6b7d">vec k=40 + FTS5 BM25 + внутри актов + точная статья</text>
+      <line x1="750" y1="416" x2="750" y2="430" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+    </g><g>
+      <rect x="530" y="432" width="440" height="60" rx="9" fill="#f4f7fa" stroke="#c3ced9" stroke-width="1.4"/>
+      <text x="546" y="456" font-size="15" font-weight="600" fill="#1f2d3d">RRF-слияние</text>
+      <text x="546" y="477" font-size="12" fill="#5b6b7d">веса: vec 1 · lex 1 · scoped 1/0,5 · art 4 · boost требований ×1,25</text>
+      <line x1="750" y1="492" x2="750" y2="506" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+    </g><g>
+      <rect x="530" y="508" width="440" height="60" rx="9" fill="#f4f7fa" stroke="#c3ced9" stroke-width="1.4"/>
+      <text x="546" y="532" font-size="15" font-weight="600" fill="#1f2d3d">Отсечение не по теме</text>
+      <text x="546" y="553" font-size="12" fill="#5b6b7d">близость лучшего фрагмента ≥ 0,82 · контекст 6–10 фрагментов</text>
+      <line x1="750" y1="568" x2="750" y2="582" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+    </g><g>
+      <rect x="530" y="584" width="440" height="60" rx="9" fill="#fff7ed" stroke="#d08a3c" stroke-width="1.4"/>
+      <text x="546" y="608" font-size="15" font-weight="600" fill="#1f2d3d">GigaChat-2-Max (SGR)</text>
+      <text x="546" y="629" font-size="12" fill="#5b6b7d">evidence → answerable → cite → answer, ссылки [n]</text>
+      <line x1="750" y1="644" x2="750" y2="658" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+    </g><g>
+      <rect x="530" y="660" width="440" height="60" rx="9" fill="#f4f7fa" stroke="#c3ced9" stroke-width="1.4"/>
+      <text x="546" y="684" font-size="15" font-weight="600" fill="#1f2d3d">Проверка и ответ</text>
+      <text x="546" y="705" font-size="12" fill="#5b6b7d">нет ссылок → дословные цитаты (цитатный режим)</text>
+      
+    </g>
+
+  <path d="M470,662 H500 V386 H522" fill="none" stroke="#b45309" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#arrW)"/>
+  <text x="40" y="734" font-size="12" fill="#b45309">↑ общий индекс: chunks · vec_chunks · fts_chunks — его читает поиск, пополняет загрузка</text>
+</svg></div>
+  <p class="note">Пунктирная стрелка — общее хранилище: фрагменты и оба индекса (векторный и лексический) читаются на этапе поиска и пополняются при загрузке актов.</p>
+</section>
+
+<section>
+  <h2>3. Диаграмма последовательности запроса</h2>
+  <p class="lead">Один вопрос пользователя: от формы в браузере до ответа со ссылками. Сплошные стрелки — запросы, пунктирные — возврат результата. Внизу — ветка на случай, если модель недоступна или её ответ не опирается ни на один фрагмент.</p>
+  <div class="diagram">
+<svg viewBox="0 0 1040 976" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arr2" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b6b7d"/>
+    </marker>
+  </defs>
+  <g>
+    <rect x="8" y="8" width="124" height="34" rx="7" fill="#eef6ef" stroke="#6f9a76" stroke-width="1.2"/>
+    <text x="70" y="30" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2d3d">Пользователь</text>
+    <line x1="70" y1="42" x2="70" y2="936" stroke="#9fb0c0" stroke-width="1.2" stroke-dasharray="5 5"/>
+  </g><g>
+    <rect x="143" y="8" width="124" height="34" rx="7" fill="#eef6ef" stroke="#6f9a76" stroke-width="1.2"/>
+    <text x="205" y="30" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2d3d">Веб-интерфейс</text>
+    <line x1="205" y1="42" x2="205" y2="936" stroke="#9fb0c0" stroke-width="1.2" stroke-dasharray="5 5"/>
+  </g><g>
+    <rect x="283" y="8" width="124" height="34" rx="7" fill="#eef6ef" stroke="#6f9a76" stroke-width="1.2"/>
+    <text x="345" y="30" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2d3d">app.js (HTTP)</text>
+    <line x1="345" y1="42" x2="345" y2="936" stroke="#9fb0c0" stroke-width="1.2" stroke-dasharray="5 5"/>
+  </g><g>
+    <rect x="418" y="8" width="124" height="34" rx="7" fill="#eef6ef" stroke="#6f9a76" stroke-width="1.2"/>
+    <text x="480" y="30" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2d3d">rag.ask</text>
+    <line x1="480" y1="42" x2="480" y2="936" stroke="#9fb0c0" stroke-width="1.2" stroke-dasharray="5 5"/>
+  </g><g>
+    <rect x="553" y="8" width="124" height="34" rx="7" fill="#eef6ef" stroke="#6f9a76" stroke-width="1.2"/>
+    <text x="615" y="30" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2d3d">search.js</text>
+    <line x1="615" y1="42" x2="615" y2="936" stroke="#9fb0c0" stroke-width="1.2" stroke-dasharray="5 5"/>
+  </g><g>
+    <rect x="683" y="8" width="124" height="34" rx="7" fill="#eef6ef" stroke="#6f9a76" stroke-width="1.2"/>
+    <text x="745" y="30" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2d3d">planner.js</text>
+    <line x1="745" y1="42" x2="745" y2="936" stroke="#9fb0c0" stroke-width="1.2" stroke-dasharray="5 5"/>
+  </g><g>
+    <rect x="808" y="8" width="124" height="34" rx="7" fill="#eef6ef" stroke="#6f9a76" stroke-width="1.2"/>
+    <text x="870" y="30" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2d3d">GigaChat API</text>
+    <line x1="870" y1="42" x2="870" y2="936" stroke="#9fb0c0" stroke-width="1.2" stroke-dasharray="5 5"/>
+  </g><g>
+    <rect x="903" y="8" width="124" height="34" rx="7" fill="#eef6ef" stroke="#6f9a76" stroke-width="1.2"/>
+    <text x="965" y="30" font-size="12.5" font-weight="600" text-anchor="middle" fill="#1f2d3d">SQLite vec+FTS</text>
+    <line x1="965" y1="42" x2="965" y2="936" stroke="#9fb0c0" stroke-width="1.2" stroke-dasharray="5 5"/>
+  </g>
+  <g>
+    <text x="137.5" y="63" font-size="11.5" text-anchor="middle" fill="#33414f">вопрос по требованиям к бизнесу</text>
+    <line x1="70" y1="70" x2="205" y2="70" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+  </g><g>
+    <text x="275" y="109" font-size="11.5" text-anchor="middle" fill="#33414f">POST /api/chat {companyId, question}</text>
+    <line x1="205" y1="116" x2="345" y2="116" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+  </g><g>
+    <text x="412.5" y="155" font-size="11.5" text-anchor="middle" fill="#33414f">ask(company, profile, reqs, question)</text>
+    <line x1="345" y1="162" x2="480" y2="162" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+  </g><g>
+    <text x="547.5" y="201" font-size="11.5" text-anchor="middle" fill="#33414f">expand(question) — синонимы</text>
+    <line x1="480" y1="208" x2="615" y2="208" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+  </g><g>
+    <text x="612.5" y="247" font-size="11.5" text-anchor="middle" fill="#33414f">plan(question, reqs)</text>
+    <line x1="480" y1="254" x2="745" y2="254" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+  </g><g>
+    <text x="807.5" y="293" font-size="11.5" text-anchor="middle" fill="#33414f">JSON-план: n, on_topic, fine, docs, queries</text>
+    <line x1="745" y1="300" x2="870" y2="300" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+  </g><g>
+    <text x="612.5" y="339" font-size="11.5" text-anchor="middle" fill="#33414f">{ docs, arts, queries, k = 6…8 }</text>
+    <line x1="745" y1="346" x2="480" y2="346" stroke="#5b6b7d" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+  </g><g>
+    <text x="547.5" y="385" font-size="11.5" text-anchor="middle" fill="#33414f">search(q, { k, boostDocs, qEmb, plan })</text>
+    <line x1="480" y1="392" x2="615" y2="392" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+  </g><g>
+    <text x="790" y="431" font-size="11.5" text-anchor="middle" fill="#33414f">vec0 MATCH (k=40) + FTS5 MATCH (BM25)</text>
+    <line x1="615" y1="438" x2="965" y2="438" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+  </g><g>
+    <text x="790" y="477" font-size="11.5" text-anchor="middle" fill="#33414f">фрагменты актов из плана + точная статья</text>
+    <line x1="615" y1="484" x2="965" y2="484" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+  </g><g>
+    <text x="547.5" y="523" font-size="11.5" text-anchor="middle" fill="#33414f">hits, maxCos, score</text>
+    <line x1="615" y1="530" x2="480" y2="530" stroke="#5b6b7d" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+  </g><g>
+    <text x="675" y="569" font-size="11.5" text-anchor="middle" fill="#33414f">system (7 правил) + SGR + фрагменты</text>
+    <line x1="480" y1="576" x2="870" y2="576" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+  </g><g>
+    <text x="675" y="615" font-size="11.5" text-anchor="middle" fill="#33414f">{ evidence, answerable, cite, answer }</text>
+    <line x1="870" y1="622" x2="480" y2="622" stroke="#5b6b7d" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+  </g><g>
+    <text x="547.5" y="661" font-size="11.5" text-anchor="middle" fill="#33414f">проверка ссылок, перенумерация [n]</text>
+    <line x1="480" y1="668" x2="615" y2="668" stroke="#5b6b7d" stroke-width="1.4" marker-end="url(#arr)"/>
+  </g><g>
+    <text x="412.5" y="707" font-size="11.5" text-anchor="middle" fill="#33414f">{ answer, citations, mode, route, ms }</text>
+    <line x1="480" y1="714" x2="345" y2="714" stroke="#5b6b7d" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+  </g><g>
+    <text x="275" y="753" font-size="11.5" text-anchor="middle" fill="#33414f">ответ + источники</text>
+    <line x1="345" y1="760" x2="205" y2="760" stroke="#5b6b7d" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+  </g><g>
+    <text x="137.5" y="799" font-size="11.5" text-anchor="middle" fill="#33414f">текст со ссылками на акты</text>
+    <line x1="205" y1="806" x2="70" y2="806" stroke="#5b6b7d" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+  </g>
+  <g>
+    <rect x="60" y="884" width="950" height="46" rx="4" fill="none" stroke="#d08a3c" stroke-width="1.4"/>
+    <path d="M60,900 H112" stroke="#d08a3c" stroke-width="1.4"/>
+    <text x="70" y="896" font-size="11.5" font-weight="700" fill="#8a4b06">alt</text>
+    <text x="122" y="896" font-size="11.5" fill="#8a4b06">GigaChat недоступен или ответ без ссылок → дословные цитаты (extractive)</text>
+  </g>
+</svg></div>
+  <p class="note">Число обращений к GigaChat на один вопрос — два: короткий JSON-план и сам ответ. Если ключ не задан, план строится регулярными выражениями, а ответ — дословными цитатами.</p>
+</section>
+
+<section>
+  <h2>4. Полный перечень нормативных актов</h2>
+  <p class="lead">Все 134 актов, доступных системе на момент выгрузки. Порядок — по виду акта, внутри — по алфавиту. В последней колонке — число фрагментов, на которые разбит текст акта и по которым идёт поиск.</p>
+  <table>
+    <tr><th class="num">№</th><th>Акт</th><th>Код</th><th class="num">Фрагм.</th></tr>
+    <tr class="grp"><td colspan="4">Федеральный закон — 67</td></tr><tr><td class="num">1</td><td>102-ФЗ «Об обеспечении единства измерений»</td><td class="code">fz102</td><td class="num">10</td></tr><tr><td class="num">2</td><td>109-ФЗ «О миграционном учёте»</td><td class="code">fz109</td><td class="num">80</td></tr><tr><td class="num">3</td><td>115-ФЗ (противодействие отмыванию доходов)</td><td class="code">fz115aml</td><td class="num">404</td></tr><tr><td class="num">4</td><td>115-ФЗ «О правовом положении иностранных граждан»</td><td class="code">fz115</td><td class="num">68</td></tr><tr><td class="num">5</td><td>116-ФЗ «О промышленной безопасности»</td><td class="code">fz116</td><td class="num">78</td></tr><tr><td class="num">6</td><td>123-ФЗ (техрегламент о пожарной безопасности)</td><td class="code">fz123</td><td class="num">9</td></tr><tr><td class="num">7</td><td>125-ФЗ (страхование от несчастных случаев на производстве)</td><td class="code">fz125</td><td class="num">286</td></tr><tr><td class="num">8</td><td>125-ФЗ «Об архивном деле»</td><td class="code">fz125arch</td><td class="num">68</td></tr><tr><td class="num">9</td><td>129-ФЗ (государственная регистрация юрлиц и ИП)</td><td class="code">fz129</td><td class="num">225</td></tr><tr><td class="num">10</td><td>135-ФЗ «О защите конкуренции»</td><td class="code">fz135</td><td class="num">369</td></tr><tr><td class="num">11</td><td>14-ФЗ «Об обществах с ограниченной ответственностью»</td><td class="code">fz14</td><td class="num">243</td></tr><tr><td class="num">12</td><td>149-ФЗ «Об информации»</td><td class="code">fz149</td><td class="num">282</td></tr><tr><td class="num">13</td><td>15-ФЗ (охрана здоровья от табачного дыма)</td><td class="code">fz15</td><td class="num">34</td></tr><tr><td class="num">14</td><td>152-ФЗ «О персональных данных»</td><td class="code">fz152</td><td class="num">121</td></tr><tr><td class="num">15</td><td>157-ФЗ «Об иммунопрофилактике»</td><td class="code">fz157</td><td class="num">28</td></tr><tr><td class="num">16</td><td>161-ФЗ «О национальной платёжной системе»</td><td class="code">fz161</td><td class="num">304</td></tr><tr><td class="num">17</td><td>165-ФЗ «Об основах обязательного социального страхования»</td><td class="code">fz165</td><td class="num">38</td></tr><tr><td class="num">18</td><td>167-ФЗ «Об обязательном пенсионном страховании»</td><td class="code">fz167</td><td class="num">141</td></tr><tr><td class="num">19</td><td>171-ФЗ (оборот алкогольной продукции)</td><td class="code">fz171</td><td class="num">242</td></tr><tr><td class="num">20</td><td>173-ФЗ «О валютном регулировании»</td><td class="code">fz173</td><td class="num">211</td></tr><tr><td class="num">21</td><td>181-ФЗ «О социальной защите инвалидов»</td><td class="code">fz181</td><td class="num">13</td></tr><tr><td class="num">22</td><td>184-ФЗ «О техническом регулировании»</td><td class="code">fz184</td><td class="num">151</td></tr><tr><td class="num">23</td><td>196-ФЗ «О безопасности дорожного движения»</td><td class="code">fz196</td><td class="num">114</td></tr><tr><td class="num">24</td><td>203-ФЗ (оборот табачной и никотинсодержащей продукции)</td><td class="code">fz203</td><td class="num">82</td></tr><tr><td class="num">25</td><td>209-ФЗ «О развитии МСП»</td><td class="code">fz209</td><td class="num">42</td></tr><tr><td class="num">26</td><td>247-ФЗ «Об обязательных требованиях»</td><td class="code">fz247</td><td class="num">16</td></tr><tr><td class="num">27</td><td>248-ФЗ «О государственном контроле (надзоре)»</td><td class="code">fz248</td><td class="num">35</td></tr><tr><td class="num">28</td><td>255-ФЗ (больничные и пособия по материнству)</td><td class="code">fz255</td><td class="num">122</td></tr><tr><td class="num">29</td><td>261-ФЗ «Об энергосбережении»</td><td class="code">fz261</td><td class="num">183</td></tr><tr><td class="num">30</td><td>27-ФЗ (индивидуальный учёт, ЕФС-1)</td><td class="code">fz27</td><td class="num">112</td></tr><tr><td class="num">31</td><td>271-ФЗ «О розничных рынках»</td><td class="code">fz271</td><td class="num">52</td></tr><tr><td class="num">32</td><td>273-ФЗ «О противодействии коррупции»</td><td class="code">fz273</td><td class="num">115</td></tr><tr><td class="num">33</td><td>28-ФЗ «О гражданской обороне»</td><td class="code">fz28</td><td class="num">43</td></tr><tr><td class="num">34</td><td>282-ФЗ (официальный статистический учёт)</td><td class="code">fz282</td><td class="num">44</td></tr><tr><td class="num">35</td><td>29-ФЗ «О качестве и безопасности пищевых продуктов»</td><td class="code">fz29</td><td class="num">15</td></tr><tr><td class="num">36</td><td>294-ФЗ (уведомление о начале деятельности)</td><td class="code">fz294</td><td class="num">11</td></tr><tr><td class="num">37</td><td>31-ФЗ «О мобилизационной подготовке»</td><td class="code">fz31</td><td class="num">79</td></tr><tr><td class="num">38</td><td>323-ФЗ «Об основах охраны здоровья граждан»</td><td class="code">fz323</td><td class="num">393</td></tr><tr><td class="num">39</td><td>38-ФЗ «О рекламе»</td><td class="code">fz38</td><td class="num">69</td></tr><tr><td class="num">40</td><td>381-ФЗ «О торговле»</td><td class="code">fz381</td><td class="num">58</td></tr><tr><td class="num">41</td><td>384-ФЗ (техрегламент о безопасности зданий)</td><td class="code">fz384</td><td class="num">87</td></tr><tr><td class="num">42</td><td>402-ФЗ «О бухгалтерском учёте»</td><td class="code">fz402</td><td class="num">83</td></tr><tr><td class="num">43</td><td>416-ФЗ «О водоснабжении и водоотведении»</td><td class="code">fz416</td><td class="num">279</td></tr><tr><td class="num">44</td><td>422-ФЗ (налог на профессиональный доход)</td><td class="code">fz422</td><td class="num">47</td></tr><tr><td class="num">45</td><td>426-ФЗ «О специальной оценке условий труда»</td><td class="code">fz426</td><td class="num">33</td></tr><tr><td class="num">46</td><td>436-ФЗ (защита детей от информации)</td><td class="code">fz436</td><td class="num">53</td></tr><tr><td class="num">47</td><td>52-ФЗ «О санитарно-эпидемиологическом благополучии»</td><td class="code">fz52</td><td class="num">21</td></tr><tr><td class="num">48</td><td>53-ФЗ «О воинской обязанности и военной службе»</td><td class="code">fz53v</td><td class="num">280</td></tr><tr><td class="num">49</td><td>53-ФЗ «О государственном языке»</td><td class="code">fz53</td><td class="num">16</td></tr><tr><td class="num">50</td><td>54-ФЗ «О применении ККТ»</td><td class="code">fz54</td><td class="num">138</td></tr><tr><td class="num">51</td><td>565-ФЗ «О занятости населения»</td><td class="code">fz565</td><td class="num">190</td></tr><tr><td class="num">52</td><td>63-ФЗ «Об электронной подписи»</td><td class="code">fz63</td><td class="num">134</td></tr><tr><td class="num">53</td><td>68-ФЗ «О защите от чрезвычайных ситуаций»</td><td class="code">fz68</td><td class="num">94</td></tr><tr><td class="num">54</td><td>69-ФЗ «О пожарной безопасности»</td><td class="code">fz69</td><td class="num">55</td></tr><tr><td class="num">55</td><td>7-ФЗ «Об охране окружающей среды»</td><td class="code">fz7</td><td class="num">35</td></tr><tr><td class="num">56</td><td>82-ФЗ «О минимальном размере оплаты труда»</td><td class="code">fz82</td><td class="num">10</td></tr><tr><td class="num">57</td><td>89-ФЗ «Об отходах производства и потребления»</td><td class="code">fz89</td><td class="num">39</td></tr><tr><td class="num">58</td><td>96-ФЗ «Об охране атмосферного воздуха»</td><td class="code">fz96</td><td class="num">67</td></tr><tr><td class="num">59</td><td>98-ФЗ «О коммерческой тайне»</td><td class="code">fz98</td><td class="num">22</td></tr><tr><td class="num">60</td><td>99-ФЗ «О лицензировании»</td><td class="code">fz99</td><td class="num">45</td></tr><tr><td class="num">61</td><td>ГК РФ, часть вторая</td><td class="code">gk2</td><td class="num">773</td></tr><tr><td class="num">62</td><td>ГК РФ, часть первая</td><td class="code">gk1</td><td class="num">834</td></tr><tr><td class="num">63</td><td>ГК РФ, часть четвёртая</td><td class="code">gk4</td><td class="num">630</td></tr><tr><td class="num">64</td><td>КоАП РФ</td><td class="code">koap</td><td class="num">1195</td></tr><tr><td class="num">65</td><td>НК РФ, часть вторая</td><td class="code">nk2</td><td class="num">4573</td></tr><tr><td class="num">66</td><td>НК РФ, часть первая</td><td class="code">nk1</td><td class="num">1353</td></tr><tr><td class="num">67</td><td>ТК РФ</td><td class="code">tk</td><td class="num">99</td></tr><tr class="grp"><td colspan="4">Правительство РФ — 28</td></tr><tr><td class="num">1</td><td>ПП РФ № 1119 (защита ПДн в информационных системах)</td><td class="code">pp1119</td><td class="num">17</td></tr><tr><td class="num">2</td><td>ПП РФ № 1156 (обращение с ТКО)</td><td class="code">pp1156</td><td class="num">2</td></tr><tr><td class="num">3</td><td>ПП РФ № 1514 (бытовое обслуживание)</td><td class="code">pp1514</td><td class="num">22</td></tr><tr><td class="num">4</td><td>ПП РФ № 1515 (услуги общепита)</td><td class="code">pp1515</td><td class="num">17</td></tr><tr><td class="num">5</td><td>ПП РФ № 1944 (разрешительный режим на кассах)</td><td class="code">pp1944</td><td class="num">169</td></tr><tr><td class="num">6</td><td>ПП РФ № 1956 (маркировка одежды)</td><td class="code">pp1956</td><td class="num">131</td></tr><tr><td class="num">7</td><td>ПП РФ № 2099 (маркировка молочной продукции)</td><td class="code">pp2099</td><td class="num">192</td></tr><tr><td class="num">8</td><td>ПП РФ № 2173 (маркировка пива)</td><td class="code">pp2173</td><td class="num">234</td></tr><tr><td class="num">9</td><td>ПП РФ № 224 (маркировка табачной продукции)</td><td class="code">pp224</td><td class="num">269</td></tr><tr><td class="num">10</td><td>ПП РФ № 2398 (категории объектов НВОС)</td><td class="code">pp2398</td><td class="num">25</td></tr><tr><td class="num">11</td><td>ПП РФ № 2464 (обучение по охране труда)</td><td class="code">pp2464</td><td class="num">129</td></tr><tr><td class="num">12</td><td>ПП РФ № 2466 (ЕГАИС)</td><td class="code">pp2466</td><td class="num">269</td></tr><tr><td class="num">13</td><td>ПП РФ № 265 (предельные доходы субъектов МСП)</td><td class="code">pp265</td><td class="num">3</td></tr><tr><td class="num">14</td><td>ПП РФ № 336 (ограничение проверок)</td><td class="code">pp336</td><td class="num">94</td></tr><tr><td class="num">15</td><td>ПП РФ № 362 (квота для приёма инвалидов)</td><td class="code">pp362</td><td class="num">8</td></tr><tr><td class="num">16</td><td>ПП РФ № 515 (система маркировки товаров)</td><td class="code">pp515</td><td class="num">92</td></tr><tr><td class="num">17</td><td>ПП РФ № 644 (холодное водоснабжение и водоотведение)</td><td class="code">pp644</td><td class="num">356</td></tr><tr><td class="num">18</td><td>ПП РФ № 657 (правила розничной продажи)</td><td class="code">pp657</td><td class="num">82</td></tr><tr><td class="num">19</td><td>ПП РФ № 687 (обработка ПДн без автоматизации)</td><td class="code">pp687</td><td class="num">15</td></tr><tr><td class="num">20</td><td>ПП РФ № 719 (воинский учёт)</td><td class="code">pp719</td><td class="num">156</td></tr><tr><td class="num">21</td><td>ПП РФ № 736 (платные медицинские услуги)</td><td class="code">pp736</td><td class="num">5</td></tr><tr><td class="num">22</td><td>ПП РФ № 749 (служебные командировки) <span class="warn">(не действует)</span></td><td class="code">pp749</td><td class="num">21</td></tr><tr><td class="num">23</td><td>ПП РФ № 830 (учёт объектов НВОС)</td><td class="code">pp830</td><td class="num">80</td></tr><tr><td class="num">24</td><td>ПП РФ № 841 (маркировка упакованной воды)</td><td class="code">pp841</td><td class="num">166</td></tr><tr><td class="num">25</td><td>ПП РФ № 852 (лицензирование медицинской деятельности)</td><td class="code">pp852</td><td class="num">47</td></tr><tr><td class="num">26</td><td>ПП РФ № 860 (маркировка обуви)</td><td class="code">pp860</td><td class="num">183</td></tr><tr><td class="num">27</td><td>ПП РФ № 922 (средняя заработная плата) <span class="warn">(не действует)</span></td><td class="code">pp922</td><td class="num">26</td></tr><tr><td class="num">28</td><td>ППР РФ № 1479</td><td class="code">ppr1479</td><td class="num">387</td></tr><tr class="grp"><td colspan="4">Ведомственный акт — 18</td></tr><tr><td class="num">1</td><td>Приказ МВД России № 536 (уведомления о найме иностранцев)</td><td class="code">mvd536</td><td class="num">106</td></tr><tr><td class="num">2</td><td>Приказ Минздрава России № 220н (первая помощь)</td><td class="code">mz220n</td><td class="num">22</td></tr><tr><td class="num">3</td><td>Приказ Минздрава России № 262н (аптечки)</td><td class="code">mz262n</td><td class="num">16</td></tr><tr><td class="num">4</td><td>Приказ Минздрава России № 29н (медосмотры)</td><td class="code">mz29n</td><td class="num">116</td></tr><tr><td class="num">5</td><td>Приказ Минприроды России № 1026 (паспорта отходов)</td><td class="code">mpr1026</td><td class="num">14</td></tr><tr><td class="num">6</td><td>Приказ Минприроды России № 1028 (учёт отходов)</td><td class="code">mpr1028</td><td class="num">25</td></tr><tr><td class="num">7</td><td>Приказ Минтруда России № 223н (расследование несчастных случаев)</td><td class="code">mt223</td><td class="num">248</td></tr><tr><td class="num">8</td><td>Приказ Минтруда России № 320н (трудовые книжки)</td><td class="code">mt320</td><td class="num">51</td></tr><tr><td class="num">9</td><td>Приказ Минтруда России № 767н (типовые нормы СИЗ)</td><td class="code">mt767</td><td class="num">2335</td></tr><tr><td class="num">10</td><td>Приказ Минтруда России № 771н (мероприятия по охране труда)</td><td class="code">mt771</td><td class="num">23</td></tr><tr><td class="num">11</td><td>Приказ Минтруда России № 772н (инструкции по охране труда)</td><td class="code">mt772</td><td class="num">25</td></tr><tr><td class="num">12</td><td>Приказ Минтруда России № 773н (информирование работников)</td><td class="code">mt773</td><td class="num">15</td></tr><tr><td class="num">13</td><td>Приказ Минтруда России № 774н (безопасное рабочее место)</td><td class="code">mt774</td><td class="num">21</td></tr><tr><td class="num">14</td><td>Приказ Минтруда России № 776н (система управления охраной труда)</td><td class="code">mt776</td><td class="num">179</td></tr><tr><td class="num">15</td><td>Приказ Минтруда и Минздрава № 988н/1420н (вредные факторы)</td><td class="code">mt988</td><td class="num">80</td></tr><tr><td class="num">16</td><td>Приказ Роскомнадзора № 178 (оценка вреда)</td><td class="code">rkn178</td><td class="num">10</td></tr><tr><td class="num">17</td><td>Приказ Роскомнадзора № 179 (уничтожение ПДн)</td><td class="code">rkn179</td><td class="num">10</td></tr><tr><td class="num">18</td><td>Приказ Роскомнадзора № 180 (формы уведомлений)</td><td class="code">rkn180</td><td class="num">27</td></tr><tr class="grp"><td colspan="4">Закон города Москвы — 7</td></tr><tr><td class="num">1</td><td>Закон Москвы № 18 «О благоустройстве»</td><td class="code">zm18</td><td class="num">56</td></tr><tr><td class="num">2</td><td>Закон Москвы № 42 «О тишине»</td><td class="code">zm42</td><td class="num">11</td></tr><tr><td class="num">3</td><td>Закон Москвы № 53 «О патентной системе налогообложения»</td><td class="code">zm53</td><td class="num">28</td></tr><tr><td class="num">4</td><td>Закон Москвы № 62 «О торговом сборе»</td><td class="code">zm62</td><td class="num">20</td></tr><tr><td class="num">5</td><td>Закон Москвы № 64 «О налоге на имущество организаций»</td><td class="code">zm64</td><td class="num">41</td></tr><tr><td class="num">6</td><td>Закон Москвы № 90 «О квотировании рабочих мест»</td><td class="code">zm90</td><td class="num">10</td></tr><tr><td class="num">7</td><td>КоАП города Москвы</td><td class="code">koapmsk</td><td class="num">258</td></tr><tr class="grp"><td colspan="4">Роспотребнадзор — 6</td></tr><tr><td class="num">1</td><td>СП 2.1.4284-26 (помещения, торговля, услуги)</td><td class="code">sp4284</td><td class="num">197</td></tr><tr><td class="num">2</td><td>СП 2.2.3670-20 (условия труда)</td><td class="code">sp3670</td><td class="num">282</td></tr><tr><td class="num">3</td><td>СП 2.3.6.4281-26 (торговля пищевой продукцией)</td><td class="code">sp4281</td><td class="num">64</td></tr><tr><td class="num">4</td><td>СанПиН 2.1.3684-21 (территории, отходы)</td><td class="code">sanpin3684</td><td class="num">269</td></tr><tr><td class="num">5</td><td>СанПиН 2.3/2.4.4282-26 (общепит)</td><td class="code">sanpin4282</td><td class="num">101</td></tr><tr><td class="num">6</td><td>СанПиН 3.3686-21 (профилактика инфекций)</td><td class="code">sanpin3686</td><td class="num">2526</td></tr><tr class="grp"><td colspan="4">Правительство Москвы — 4</td></tr><tr><td class="num">1</td><td>ПП Москвы № 102-ПП (сезонные кафе)</td><td class="code">ppm102</td><td class="num">270</td></tr><tr><td class="num">2</td><td>ПП Москвы № 26-ПП (нестационарные торговые объекты)</td><td class="code">ppm26</td><td class="num">272</td></tr><tr><td class="num">3</td><td>ПП Москвы № 712-ПП (рекламные конструкции)</td><td class="code">ppm712</td><td class="num">3</td></tr><tr><td class="num">4</td><td>ПП Москвы № 902-ПП (вывески)</td><td class="code">pp902</td><td class="num">177</td></tr><tr class="grp"><td colspan="4">Закон РФ — 2</td></tr><tr><td class="num">1</td><td>Закон «О защите прав потребителей»</td><td class="code">zpp</td><td class="num">99</td></tr><tr><td class="num">2</td><td>Закон РФ «О ветеринарии»</td><td class="code">vet4979</td><td class="num">126</td></tr><tr class="grp"><td colspan="4">Минтруд России — 1</td></tr><tr><td class="num">1</td><td>Приказ Минтруда России № 766н (СИЗ)</td><td class="code">mt766</td><td class="num">47</td></tr><tr class="grp"><td colspan="4">МЧС России — 1</td></tr><tr><td class="num">1</td><td>Приказ МЧС России № 1120</td><td class="code">mchs1120</td><td class="num">28</td></tr>
+  </table>
+  <p class="note">Всего 134 актов, 27580 фрагментов; в векторном индексе 27580 векторов, в лексическом — 27580 записей.</p>
+</section>
+
+</body></html>

@@ -1,7 +1,8 @@
 // Мониторинг: (1) изменения редакций актов базы, (2) новые акты на официальном портале опубликования,
 // (3) приближающиеся сроки. Для каждой компании уведомление создаётся, только если изменение её касается:
 // по прямой ссылке требования на акт либо по оценке классификатора применимости.
-import { q, kv, f32ToBlob } from './db.js';
+import * as sb from './supabase.js';
+import * as kv from './kv.js';
 import { ingestSources } from './ingest.js';
 import { invalidate } from './search.js';
 import { companyReqs, deadlines, ntfSettings } from './service.js';
@@ -13,7 +14,7 @@ import * as jev from './jev.js';
 import * as judge from './judge.js';
 
 let mailer = null;
-async function sendEmail(to, subject, text) {
+export async function sendEmail(to, subject, text) {
   if (!cfg.smtp || !to) return false;
   mailer ??= (await import('nodemailer')).default.createTransport(cfg.smtp);
   await mailer.sendMail({ from: cfg.smtp.from, to, subject, text });
@@ -21,32 +22,38 @@ async function sendEmail(to, subject, text) {
 }
 
 export async function notify(company, n) {
-  const s = ntfSettings(company.id), kindKey = n.kind === 'pub' ? 'newreq' : n.kind;
+  const s = await ntfSettings(company.id), kindKey = n.kind === 'pub' ? 'newreq' : n.kind;
   if (s.kinds[kindKey] === false) return null;
-  const r = q.run('INSERT OR IGNORE INTO notifications (company_id, kind, title, body, todo, req_code, url, dedup) VALUES (?,?,?,?,?,?,?,?)',
-    company.id, n.kind, n.title, n.body, n.todo || '', n.req || null, n.url || null, n.dedup);
-  if (!r.changes) return null;
+  // уникальность (company_id, dedup): повторное уведомление о том же изменении не создаётся
+  const [row] = await sb.insert('notifications?on_conflict=company_id,dedup',
+    { company_id: Number(company.id), kind: n.kind, title: n.title, body: n.body, todo: n.todo || '', req_code: n.req || null, url: n.url || null, dedup: n.dedup },
+    { prefer: 'resolution=ignore-duplicates,return=representation' });
+  if (!row) return null;
   if (s.on && s.ch.email && s.freq === 'now' && s.email) {
-    try { if (await sendEmail(s.email, `Базис.Комплаенс: ${n.title}`, `${n.title}\n\n${n.body}${n.todo ? '\n\nЧто сделать: ' + n.todo : ''}\n\n${n.url || ''}\n\nОткрыть чек-лист: ${cfg.publicUrl}`)) q.run(`UPDATE notifications SET sent_at = datetime('now') WHERE id = ?`, r.lastInsertRowid); }
-    catch (e) { console.error('email:', e.message); }
+    try {
+      const NL = String.fromCharCode(10);
+      const text = [n.title, '', n.body + (n.todo ? NL + NL + 'Что сделать: ' + n.todo : ''),
+        '', n.url || '', '', 'Открыть чек-лист: ' + cfg.publicUrl].join(NL);
+      if (await sendEmail(s.email, `Базис.Комплаенс: ${n.title}`, text)) await sb.update('notifications', `id=eq.${row.id}`, { sent_at: new Date().toISOString() });
+    } catch (e) { console.error('email:', e.message); }
   }
-  return Number(r.lastInsertRowid);
+  return Number(row.id);
 }
-const companies = () => q.all('SELECT * FROM companies');
+const companies = () => sb.select('companies?select=*');
 
 export async function checkSources({ log = () => {} } = {}) {
   const res = await ingestSources({ maxAgeH: 0, log }), changed = res.filter(r => r.changed);
   if (res.some(r => r.reindexed || r.isNew)) invalidate();
   for (const ch of changed) {
-    const doc = q.get('SELECT * FROM documents WHERE code = ?', ch.code), refs = [...new Set((ch.freshChunks || []).map(c => c.ref).filter(Boolean))].slice(0, 6);
-    const embs = (ch.freshChunks || []).slice(0, 40).map(c => new Float32Array(new Uint8Array(c.emb).slice().buffer));
-    for (const c of companies()) {
-      const { on, profile, threshold } = companyReqs(c), linked = on.filter(r => r.doc === ch.code);
-      const p = embs.length && model() ? Math.max(...embs.map(e => scoreEmb(profile, e))) : 0;
-      if (!linked.length && p < Math.max(threshold, .6)) continue;
+    const doc = await sb.one(`documents?select=*&code=eq.${encodeURIComponent(ch.code)}`), refs = [...new Set((ch.freshChunks || []).map(c => c.ref).filter(Boolean))].slice(0, 6);
+    for (const c of await companies()) {
+      const { on } = await companyReqs(c), linked = on.filter(r => r.doc === ch.code);
+      // уведомляем только о редакциях актов, на которых держатся применимые требования компании:
+      // оценка классификатора по эмбеддингу документа слишком грубая и давала 100% чужим законам
+      if (!linked.length) continue;
       await notify(c, { kind: 'law', title: `Изменилась редакция: ${doc.short}`,
-        body: `Обновлено фрагментов: ${ch.added}${refs.length ? ' (' + refs.join(', ') + ')' : ''}. ${linked.length ? 'На этот акт опираются ваши требования: ' + linked.slice(0, 3).map(r => '«' + r.s + '»').join(', ') + '.' : `Классификатор оценивает применимость к вашему профилю в ${Math.round(p * 100)}%.`}`,
-        todo: linked.length ? 'Сверьте пункты чек-листа с новой редакцией — задайте вопрос ИИ-юристу по изменившимся пунктам.' : 'Посмотрите изменения в первоисточнике.',
+        body: `Обновлено фрагментов: ${ch.added}${refs.length ? ' (' + refs.join(', ') + ')' : ''}. На этот акт опираются ваши требования: ${linked.slice(0, 3).map(r => '«' + r.s + '»').join(', ')}.`,
+        todo: 'Сверьте пункты чек-листа с новой редакцией — задайте вопрос ИИ-юристу по изменившимся пунктам.',
         req: linked[0]?.code, url: doc.source_url, dedup: `law:${ch.code}:${doc.content_hash.slice(0, 12)}` });
     }
   }
@@ -61,7 +68,7 @@ export async function checkPublications({ days = 3, log = () => {} } = {}) {
       try {
         const r = await fetch(`http://publication.pravo.gov.ru/api/Documents?PageSize=100&Index=${page}&Block=${block}&PublishDateFrom=${from}`, { signal: AbortSignal.timeout(30000) });
         if (!r.ok) break; const d = await r.json();
-        for (const it of d.items || []) { if (q.get('SELECT 1 FROM publications WHERE eo = ?', it.eoNumber)) continue; fresh.push({ eo: it.eoNumber, title: it.complexName.replace(/\s+/g, ' ').trim(), published: it.publishDateShort.slice(0, 10), url: `http://publication.pravo.gov.ru/document/${it.eoNumber}` }); }
+        for (const it of d.items || []) { if (await sb.one(`publications?select=eo&eo=eq.${encodeURIComponent(it.eoNumber)}`)) continue; fresh.push({ eo: it.eoNumber, title: it.complexName.replace(/\s+/g, ' ').trim(), published: it.publishDateShort.slice(0, 10), url: `http://publication.pravo.gov.ru/document/${it.eoNumber}` }); }
         if (page >= (d.pagesTotalCount || 1)) break;
       } catch (e) { log(`  портал опубликования (${block}): ${e.message}`); break; }
     }
@@ -69,10 +76,11 @@ export async function checkPublications({ days = 3, log = () => {} } = {}) {
   if (!fresh.length) return { fresh: 0, notified: 0 };
   const uniq = [...new Map(fresh.map(f => [f.eo, f])).values()];
   const embs = await embed(uniq.map(f => f.title), 'passage'); let notified = 0;
-  uniq.forEach((f, i) => q.run('INSERT OR IGNORE INTO publications (eo, title, published, url, emb) VALUES (?,?,?,?,?)', f.eo, f.title, f.published, f.url, f32ToBlob(embs[i])));
-  if (!model() || kv.get('monitor.pubSeeded') !== true) { kv.set('monitor.pubSeeded', true); return { fresh: uniq.length, notified: 0, seeded: true }; } // первая загрузка — только запоминаем, без уведомлений
+  await sb.insert('publications', uniq.map((f, i) => ({ eo: f.eo, title: f.title, published: f.published, url: f.url, embedding: sb.vecText(embs[i]) })),
+    { prefer: 'resolution=ignore-duplicates,return=minimal' });
+  if (!model() || (await kv.get('monitor.pubSeeded')) !== true) { await kv.set('monitor.pubSeeded', true); return { fresh: uniq.length, notified: 0, seeded: true }; } // первая загрузка — только запоминаем, без уведомлений
   const picked = new Map(); // одинаковые профили оцениваются GigaChat один раз за проверку
-  for (const c of companies()) {
+  for (const c of await companies()) {
     const p = derive(c), thr = Math.max(model().threshold, .75);
     let scored = uniq.map((f, i) => ({ f, s: scoreEmb(p, embs[i]) })), cut = thr;
     // с Jev: локальная модель делает грубый отбор 40 кандидатов, окончательную оценку даёт Noul
@@ -93,8 +101,8 @@ export async function checkPublications({ days = 3, log = () => {} } = {}) {
 
 export async function checkDeadlines() {
   let n = 0; const today = new Date(new Date().toDateString());
-  for (const c of companies()) {
-    const { on, docs } = companyReqs(c);
+  for (const c of await companies()) {
+    const { on, docs } = await companyReqs(c);
     for (const d of deadlines(on, docs)) {
       const left = Math.round((new Date(d.date) - today) / 864e5), stage = left <= 7 ? 7 : left <= 30 ? 30 : left <= 60 ? 60 : 0;
       if (!stage) continue;
@@ -112,7 +120,7 @@ export async function runMonitor({ sources = true, log = () => {} } = {}) {
     if (sources) out.sources = await checkSources({ log });
     out.publications = await checkPublications({ log });
     out.deadlines = await checkDeadlines();
-    kv.set('monitor.lastRun', new Date().toISOString()); kv.set('monitor.lastResult', out);
+    await kv.set('monitor.lastRun', new Date().toISOString()); await kv.set('monitor.lastResult', out);
     return out;
   } finally { running = false; }
 }

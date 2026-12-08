@@ -32,6 +32,7 @@ export const cfg = {
     insecureTls: env.GIGACHAT_INSECURE_TLS === '1',
   },
   jev: { key: env.JEV_API_KEY || '', url: env.JEV_API_URL || 'https://api.typesafe.ai/v1/systemone', model: env.JEV_MODEL || 'jev-latest' },
+  supabase: { url: (env.SUPABASE_URL || '').replace(/\/+$/, ''), key: env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY || '' },
   smtp: env.SMTP_HOST ? {
     host: env.SMTP_HOST, port: +(env.SMTP_PORT || 465), secure: env.SMTP_SECURE !== '0',
     auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS || '' } : undefined,
@@ -39,5 +40,8 @@ export const cfg = {
   } : null,
   telegramToken: env.TELEGRAM_BOT_TOKEN || '',
   dadataToken: env.DADATA_TOKEN || '',
+  dadataDailyLimit: +(env.DADATA_DAILY_LIMIT || 9000),
+  dadataTtlDays: +(env.DADATA_TTL_DAYS || 30),
+  inviteTtlDays: +(env.INVITE_TTL_DAYS || 7),
   monitorHours: +(env.MONITOR_INTERVAL_HOURS || 24),
 };

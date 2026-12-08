@@ -23,6 +23,20 @@ for (const block of patch.split(/^@@@/m).slice(1)) {
   }
 }
 if (bad.length) { console.error('Не применены правки:\n - ' + bad.join('\n - ')); process.exit(1); }
+const out = path.join(ROOT, 'web', 'app.html');
+// web/app.html развивался дальше патча (онбординг, команда, фильтры, детали макета),
+// и сборка из мокапа вернула бы его назад. Перезаписываем только с явным --force.
+if (fs.existsSync(out) && !process.argv.includes('--force')) {
+  const cur = fs.readFileSync(out, 'utf8').replace(/\r\n/g, '\n');
+  if (cur !== html) {
+    const curL = cur.split('\n'), newL = html.split('\n');
+    let diff = 0;
+    for (let i = 0; i < Math.max(curL.length, newL.length); i++) if (curL[i] !== newL[i]) diff++;
+    console.error(`web/app.html отличается от сборки из мокапа (${diff} строк): в нём есть правки, которых нет в web-patch.txt.`);
+    console.error('Перезапись отменит их. Если это действительно нужно — запустите: node scripts/build-web.js --force');
+    process.exit(2);
+  }
+}
 fs.mkdirSync(path.join(ROOT, 'web'), { recursive: true });
-fs.writeFileSync(path.join(ROOT, 'web', 'app.html'), html);
+fs.writeFileSync(out, html);
 console.log(`web/app.html собран, правок: ${ok}`);
