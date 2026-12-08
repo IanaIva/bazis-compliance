@@ -31,6 +31,7 @@ body{font-family:'JetBrains Mono',ui-monospace,monospace;color:var(--ink);-webki
 .fchip{border:1px solid var(--line);background:#fff;font:600 0.60rem 'JetBrains Mono',monospace;letter-spacing:.04em;padding:.28rem .45rem;cursor:pointer;color:var(--mid);white-space:nowrap}
 .fchip b{font-weight:700;color:var(--ink);margin-left:.15rem}
 .fchip.on{border-color:var(--or);color:var(--or)}.fchip.on b{color:var(--or)}
+.fempty{margin:.5rem 0 .2rem;font:0.78rem/1.4 Inter,sans-serif;color:var(--mid)}
 #onbcard{position:absolute;left:50%;bottom:2.1rem;transform:translateX(-50%);width:34rem;background:#fff;border-top:.3rem solid var(--or);box-shadow:0 1rem 3.5rem rgba(20,30,32,.25);padding:0.82rem 1rem 0.86rem;pointer-events:auto;z-index:15;font-family:Inter,sans-serif}
 #onbcard .ttop{display:flex;justify-content:space-between;align-items:center;font:600 0.60rem 'JetBrains Mono',monospace;letter-spacing:.12em;color:var(--mid)}
 #onbcard .tprog{height:.24rem;background:var(--bg2);margin:.45rem 0 .55rem;overflow:hidden}
@@ -494,10 +495,10 @@ body.night .panel .warnb{background:#2a2414;color:#e6c27a}
       <div class="cites" id="cites" style="opacity:0"></div>
       <button type="button" class="askgo" id="askgo">Показать источник на макете →</button>
       <form class="ask" id="askf" autocomplete="off"><input id="askq" type="text" placeholder="Задайте вопрос, например: нужна ли СОУТ?" aria-label="Вопрос"><button type="submit" aria-label="Спросить">↵</button></form></section>
-    <section class="card r" id="cImp"><div class="ct"><span>ВАЖНО СЕЙЧАС</span><small title="Сроки, штрафы и новые редакции актов">СРОКИ · ШТРАФЫ</small></div>
+    <section class="card r" id="cImp"><div class="ct"><span>ВАЖНО СЕЙЧАС</span><small title="Просроченные сроки, ближайшая дата, максимальный штраф и изменения актов">СРОКИ · ШТРАФЫ</small></div>
       <button class="irow" data-k="due"><span>БЛИЖАЙШИЙ СРОК</span><b id="iDue">—</b><i id="iDueS"></i></button>
       <button class="irow" data-k="fine"><span title="Максимальный штраф по открытым рискам">МАКС. ШТРАФ</span><b>—</b><i></i></button>
-      <button class="irow" data-k="base"><span>БАЗА НПА</span><b id="iBase">—</b><i id="iBaseS"></i></button>
+      <button class="irow" data-k="over"><span>ПРОСРОЧЕНО</span><b id="iOver">—</b><i id="iOverS"></i></button>
       <button class="irow" data-k="new"><span title="Мониторинг изменений законодательства">МОНИТОРИНГ</span><b id="iNew">—</b><i id="iNewS"></i></button></section>
     <section class="card r" id="cAg"><div class="ct"><span>ВЕДОМСТВА</span><small>ПРОВЕРКИ</small></div><div id="agl"></div></section>
     <section class="card r" id="cSrc"><div class="ct"><span>ИСТОЧНИКИ</span><small>06</small></div><div id="srcs"></div></section>
@@ -1426,6 +1427,8 @@ function pick(x, y) {
   return null;
 }
 const pop = $('pop'), popc = $('popc');
+// ссылки на первоисточники открываются внутри сервиса: интерфейс не уводит на сторонние сайты
+['pop', 'ntf', 'cite', 'push', 'bank'].forEach(id => { const el = $(id); if (el) el.addEventListener('click', e => { const a = e.target.closest('a[target],a[href^="http"]'); if (a) e.preventDefault(); }, true); });
 let popMeta = null, popAnchor = null, popW = null;
 const closePop = () => { popMeta = null; selAg = null; selReq = null; pop.classList.remove('show'); $('pl').setAttribute('opacity', 0); $('pc').setAttribute('opacity', 0); };
 pop.querySelector('.px').onclick = closePop;
@@ -1444,7 +1447,7 @@ function info(m) {
     if (it.inBase) acts.push(['Текст нормы', () => openSource(k)]);
     if (COST[k]) acts.push(['Финансирование', () => openBank(k)]);
     return K(`ТРЕБОВАНИЕ ${String(k + 1).padStart(2, '0')} ИЗ ${RI.length} · ${RT[g].toUpperCase()}`, it.t, it.law,
-      `<span class="pill ${pc}">${pt}</span>${x.valid ? `<div class="pv">⏱ ${x.valid}</div>` : ''}<div class="src">Источник: <b style="color:${a.col}">■</b> <b>${it.agency}</b> · применимо, потому что: ${it.why} · уверенность модели <b>${Math.round(it.p * 100)}%</b>${it.url ? ` · <a href="${it.url}" target="_blank" rel="noopener">акт целиком ↗</a>` : ''}</div><p>${it.d}</p><div class="ph">ЧЕК-ЛИСТ · ${chkDone(k)} ИЗ ${CHK[k].length} · ОТМЕЧАЙТЕ ВЫПОЛНЕННОЕ</div><div class="pbar"><i style="width:${chkDone(k) / CHK[k].length * 100}%"></i></div>${STEPS_RI[k].map((s, j) => `<label class="ck${CHK[k][j] ? ' on' : ''}"><input type="checkbox" data-ck="${k}:${j}"${CHK[k][j] ? ' checked' : ''}><span>${s}</span></label>`).join('')}${chkAll(k) ? '<div class="pdone">✓ Требование выполнено — сервис напомнит, если что-то изменится</div>' : ''}${x.fine ? `<div class="pf">${x.fine}</div>` : ''}<div class="ph">ДРУГИЕ ТРЕБОВАНИЯ ЭТОГО ВЕДОМСТВА</div>${rqRows(others)}`,
+      `<span class="pill ${pc}">${pt}</span>${x.valid ? `<div class="pv">⏱ ${x.valid}</div>` : ''}<div class="src">Источник: <b style="color:${a.col}">■</b> <b>${it.agency}</b> · применимо, потому что: ${it.why} · уверенность модели <b>${Math.round(it.p * 100)}%</b></div><p>${it.d}</p><div class="ph">ЧЕК-ЛИСТ · ${chkDone(k)} ИЗ ${CHK[k].length} · ОТМЕЧАЙТЕ ВЫПОЛНЕННОЕ</div><div class="pbar"><i style="width:${chkDone(k) / CHK[k].length * 100}%"></i></div>${STEPS_RI[k].map((s, j) => `<label class="ck${CHK[k][j] ? ' on' : ''}"><input type="checkbox" data-ck="${k}:${j}"${CHK[k][j] ? ' checked' : ''}><span>${s}</span></label>`).join('')}${chkAll(k) ? '<div class="pdone">✓ Требование выполнено — сервис напомнит, если что-то изменится</div>' : ''}${x.fine ? `<div class="pf">${x.fine}</div>` : ''}<div class="ph">ДРУГИЕ ТРЕБОВАНИЯ ЭТОГО ВЕДОМСТВА</div>${rqRows(others)}`,
       m.anchorAg ? () => [a.x, a.h + .5, a.z] : floorAnchor(g), acts);
   }
   if (m.k === 'floor') {
@@ -1456,11 +1459,12 @@ function info(m) {
       m.anchorAg ? () => [a.x, a.h + .5, a.z] : floorAnchor(g), acts);
   }
   if (m.k === 'agency') { const a = AG[m.a], ready = playT >= 9.6;
-    const rows = rqRows(a.req.flatMap(itemsOf), selReq);
+    const ks = a.req.flatMap(itemsOf), first = firstOf(a.req[0]);
+    const rows = ks.length ? rqRows(ks, selReq) : '<p class="fempty">По вашему профилю у этого ведомства нет применимых требований — ниже то, что отсеял классификатор.</p>';
     const ins = INSP.filter(q => q[0] === a.name).length;
     return K('ВЕДОМСТВО · ' + a.topic.toUpperCase(), a.name, a.full,
-      `<div class="ph">${ready ? `ПРИМЕНИМО К ВАШЕМУ БИЗНЕСУ · ${a.req.flatMap(itemsOf).length}` : 'ПРИМЕНИМОСТЬ ПОЯВИТСЯ ПОСЛЕ НАСТРОЙКИ ПРОФИЛЯ'}</div>${rows}<div class="ph">НЕ ПРИМЕНИМО К ВАШЕМУ ПРОФИЛЮ · ПРАВИЛА + КЛАССИФИКАТОР</div><ul class="na">${a.na.map(x => `<li>${x}</li>`).join('')}</ul>${ins ? `<div class="src">Проверок этого ведомства рядом за год: <b>${ins}</b> (демо)</div>` : ''}`,
-      () => [a.x, a.h + .5, a.z], firstOf(a.req[0]) === null ? [] : [['Что сделать', () => selectReq(firstOf(a.req[0])), 'm']]); }
+      `<div class="ph">${ready ? `ПРИМЕНИМО К ВАШЕМУ БИЗНЕСУ · ${ks.length}` : 'ПРИМЕНИМОСТЬ ПОЯВИТСЯ ПОСЛЕ НАСТРОЙКИ ПРОФИЛЯ'}</div>${rows}<div class="ph">НЕ ПРИМЕНИМО К ВАШЕМУ ПРОФИЛЮ · ПРАВИЛА + КЛАССИФИКАТОР</div><ul class="na">${a.na.map(x => `<li>${x}</li>`).join('') || '<li>Требований этого ведомства в вашем профиле нет</li>'}</ul>${ins ? `<div class="src">Проверок этого ведомства рядом за год: <b>${ins}</b> (демо)</div>` : ''}`,
+      () => [a.x, a.h + .5, a.z], first === null ? [] : [['Что сделать', () => selectReq(first), 'm']]); }
   if (m.k === 'company') { const c = BOOT.company;
     return K('ВАШ БИЗНЕС', esc(c.name), `${esc(c.industryName)}${c.okved ? ' · ОКВЭД ' + esc(c.okved) : ''} · ${c.premises === 'none' ? 'без помещения' : (c.premises === 'own' ? 'собственность ' : 'аренда ') + c.area + ' м²'} · сотрудников: ${c.employees}`,
       `<p>Применимо требований: <b>${RI.length}</b> из ${BOOT.stats.catalog} в каталоге, из них с риском штрафа — ${nRisk()}. Нажмите на этаж здания или на дом ведомства, чтобы увидеть, что нужно сделать.</p><ul>${REQ.map((r, g) => `<li>${RT[g]} — ${grpOk(g)} из ${r[3]} выполнено${itemsOf(g).some(k => stOf(k) === 'risk') ? ', есть риск штрафа' : ''}</li>`).join('')}</ul>`,
@@ -1505,7 +1509,27 @@ function bellHud() {
   const ch = CHANS.filter(c => NTF.ch[c[0]]).map(c => c[1].toLowerCase()).join(' · ');
   $('bells').textContent = NTF.on ? `${ch || 'каналы не выбраны'} · ${NTF.freq === 'now' ? 'сразу' : 'раз в неделю'}` : 'подписка не оформлена'; $('bells').className = NTF.on ? 'ok' : 'warn';
 }
-const openNote = n => { const i = riOf(n.req_code); if (i >= 0) selectReq(i); else if (n.url) window.open(n.url, '_blank', 'noopener'); };
+const openNote = n => { const i = riOf(n.req_code); if (i >= 0) { closePanels(); selectReq(i); } else openNoteCard(n); };
+// уведомление открывается внутри сервиса — без перехода на сторонние сайты
+function openNoteCard(n) {
+  closePanels(); const P2 = $('ntf');
+  P2.innerHTML = `<button class="px" aria-label="Закрыть">×</button><div class="pk">${KLAB[n.kind] || 'УВЕДОМЛЕНИЕ'} · МОНИТОРИНГ</div><h4>${esc(n.title)}</h4><div class="ps">${new Date(n.created_at.replace(' ', 'T') + 'Z').toLocaleDateString('ru-RU')} · по вашему профилю</div><div class="ph">ЧТО ПРОИЗОШЛО</div><p>${esc(n.body)}</p>${n.todo ? `<div class="ph">ЧТО СДЕЛАТЬ</div><p>${esc(n.todo)}</p>` : ''}<div class="acts"><button type="button" class="m" id="ncardok">Понятно</button></div><div class="pd">Сервис следит за редакциями актов и новыми публикациями и показывает событие здесь, вместе с пояснением, что с ним делать.</div>`;
+  P2.querySelector('.px').onclick = P2.querySelector('#ncardok').onclick = closePanels;
+  $('veil').classList.add('show'); P2.classList.add('show'); P2.scrollTop = 0;
+}
+// «Мониторинг» из блока «Важно сейчас»: список изменений, без предложения подписки
+function openMon() {
+  closePanels(); const P2 = $('ntf');
+  P2.innerHTML = `<button class="px" aria-label="Закрыть">×</button><div class="pk">МОНИТОРИНГ ИЗМЕНЕНИЙ</div><h4>Что изменилось в ваших актах</h4>
+    <p>Сервис ежедневно сверяет редакции актов вашего профиля и новые публикации на официальном портале. Ниже — только то, что касается вашего бизнеса.</p>
+    <div class="ph">ПОСЛЕДНИЕ СОБЫТИЯ</div>${NOTES.length ? NOTES.map((n, i) => `<button type="button" class="nt${n.read_at ? ' read' : ''}" data-ni="${i}"><span>${KLAB[n.kind] || 'УВЕДОМЛЕНИЕ'} · ${new Date(n.created_at.replace(' ', 'T') + 'Z').toLocaleDateString('ru-RU')}</span><b>${esc(n.title)}</b><small>${esc(n.body)}</small></button>`).join('') : '<p>Пока изменений нет. Первая сверка пройдёт в течение суток.</p>'}
+    <div class="pd">Событие открывается здесь же, с пояснением «что произошло» и «что сделать».${BOOT.stats.checkedAt ? ' Последняя проверка: ' + new Date(BOOT.stats.checkedAt).toLocaleString('ru-RU') + '.' : ''}</div>
+    <div class="acts"><button type="button" id="monok">Закрыть</button></div>`;
+  P2.querySelector('.px').onclick = P2.querySelector('#monok').onclick = closePanels;
+  P2.querySelectorAll('[data-ni]').forEach(b => b.onclick = () => openNote(NOTES[+b.dataset.ni]));
+  if (unread()) { api('/api/notifications/read', {body:{}}).catch(() => {}); const now = new Date().toISOString(); NOTES.forEach(n => { n.read_at = n.read_at || now; }); bellHud(); }
+  $('veil').classList.add('show'); P2.classList.add('show'); P2.scrollTop = 0;
+}
 function openNtf() {
   closePanels(); const P2 = $('ntf'), mailOff = !BOOT.stats.smtp;
   P2.innerHTML = `<button class="px" aria-label="Закрыть">×</button><div class="pk">ПРОАКТИВНЫЕ УВЕДОМЛЕНИЯ</div><h4>${NTF.on ? 'Подписка оформлена' : 'Подпишитесь на уведомления'}</h4>
@@ -1535,7 +1559,7 @@ function openNtf() {
 let pushT = 0;
 function showPush(n) {
   if (!n) return; const el = $('push');
-  el.innerHTML = `<div class="th"><span>${KLAB[n.kind] || 'УВЕДОМЛЕНИЕ'} · ВАШ ПРОФИЛЬ</span><span>сейчас</span></div><b>${esc(n.title)}</b><p><i>Что произошло:</i> ${esc(n.body)}</p>${n.todo ? `<p><i>Что сделать:</i> ${esc(n.todo)}</p>` : ''}<div class="acts"><button type="button" class="m" data-a="o">${riOf(n.req_code) >= 0 ? 'Открыть в чек-листе' : 'Открыть источник'}</button><button type="button" data-a="x">Закрыть</button></div>`;
+  el.innerHTML = `<div class="th"><span>${KLAB[n.kind] || 'УВЕДОМЛЕНИЕ'} · ВАШ ПРОФИЛЬ</span><span>сейчас</span></div><b>${esc(n.title)}</b><p><i>Что произошло:</i> ${esc(n.body)}</p>${n.todo ? `<p><i>Что сделать:</i> ${esc(n.todo)}</p>` : ''}<div class="acts"><button type="button" class="m" data-a="o">${riOf(n.req_code) >= 0 ? 'Открыть в чек-листе' : 'Подробнее'}</button><button type="button" data-a="x">Закрыть</button></div>`;
   el.querySelector('[data-a=o]').onclick = () => { el.classList.remove('show'); openNote(n); };
   el.querySelector('[data-a=x]').onclick = () => el.classList.remove('show');
   el.classList.add('show'); clearTimeout(pushT); pushT = setTimeout(() => el.classList.remove('show'), 14000);
@@ -1591,13 +1615,13 @@ function openBank(focusK) {
 function closePanels() { $('ntf').classList.remove('show'); $('bank').classList.remove('show'); $('cite').classList.remove('show'); $('veil').classList.remove('show'); }
 function openCite(c) {
   closePanels(); const P2 = $('cite');
-  P2.innerHTML = `<button class="px" aria-label="Закрыть">×</button><div class="pk">ПЕРВОИСТОЧНИК · БАЗА НПА</div><h4>${esc(c.label)}</h4>${c.heading ? `<p>${esc(c.heading)}</p>` : ''}${c.note ? `<div class="warnb">Источник помечает документ как «${esc(c.note)}» — сверьтесь с действующей редакцией.</div>` : ''}<div class="qt">${esc(c.text)}</div><div class="acts">${c.url ? `<a class="lnk" href="${esc(c.url)}" target="_blank" rel="noopener">Открыть акт целиком ↗</a>` : ''}<button type="button" id="cclose">Закрыть</button></div><div class="pd">Текст приведён по базе НПА сервиса${BOOT.stats.checkedAt ? ', редакции сверены ' + new Date(BOOT.stats.checkedAt).toLocaleDateString('ru-RU') : ''}. Сервис помогает ориентироваться в требованиях и не заменяет консультацию юриста.</div>`;
+  P2.innerHTML = `<button class="px" aria-label="Закрыть">×</button><div class="pk">ПЕРВОИСТОЧНИК · БАЗА НПА</div><h4>${esc(c.label)}</h4>${c.heading ? `<p>${esc(c.heading)}</p>` : ''}${c.note ? `<div class="warnb">Источник помечает документ как «${esc(c.note)}» — сверьтесь с действующей редакцией.</div>` : ''}<div class="qt">${esc(c.text)}</div><div class="acts"><button type="button" id="cclose">Закрыть</button></div><div class="pd">Текст приведён по базе НПА сервиса${BOOT.stats.checkedAt ? ', редакции сверены ' + new Date(BOOT.stats.checkedAt).toLocaleDateString('ru-RU') : ''}. Сервис помогает ориентироваться в требованиях и не заменяет консультацию юриста.</div>`;
   P2.querySelector('.px').onclick = P2.querySelector('#cclose').onclick = closePanels;
   $('veil').classList.add('show'); P2.classList.add('show'); P2.scrollTop = 0;
 }
 async function openSource(k) {
   try { const r = await api('/api/requirements/' + RI[k].code + '/source'), c = r.chunks[0];
-    if (!c) { if (RI[k].url) window.open(RI[k].url, '_blank', 'noopener'); return; }
+    if (!c) { openCite({label: RI[k].docShort || RI[k].law, heading: RI[k].s, text: RI[k].d + (RI[k].dueNote ? '\n\n' + RI[k].dueNote : ''), note: RI[k].docNote}); return; }
     openCite({label:RI[k].docShort + (c.ref ? ' · ' + c.ref : ''), heading:c.heading, text:r.chunks.map(x => x.text).join('\n\n'), url:RI[k].url, note:RI[k].docNote}); }
   catch (e) { if (e) flash('Не удалось открыть норму', e.message); }
 }
@@ -1646,9 +1670,13 @@ function refreshAll() {
     const fr = document.querySelector('[data-k=fine]'); fr.dataset.r = top ?? -1;
     fr.querySelector('b').textContent = top === undefined ? 'открытых рисков нет' : fineS(top);
     fr.querySelector('i').textContent = top === undefined ? 'все риски закрыты' : `${RI[top].s} · ${RI[top].fine.split(' — ')[0]}`; if (top !== undefined) fr.querySelector('i').title = `${RI[top].s} · ${RI[top].fine}`;
-    const dl = BOOT.deadlines[0], dr = document.querySelector('[data-k=due]'); dr.dataset.r = dl ? riOf(dl.code) : -1;
-    $('iDue').textContent = dl ? dl.date.split('-').reverse().join('.') : 'нет ближайших';
-    $('iDueS').textContent = dl ? `через ${daysTo(dl.date)} дн.` : 'сроки по вашим требованиям появятся здесь'; $('iDueS').title = dl ? dl.title : ''; }
+    const todayS = new Date().toISOString().slice(0, 10);
+    const near = RI.map((r, k) => ({ d: r.nextDue, k })).filter(x => x.d && x.d >= todayS && !chkAll(x.k)).sort((p, q) => p.d.localeCompare(q.d))[0];
+    const dl0 = BOOT.deadlines[0];
+    const soon = near && (!dl0 || near.d <= dl0.date) ? { date: near.d, title: RI[near.k].s, code: RI[near.k].code } : dl0;
+    const dr = document.querySelector('[data-k=due]'); dr.dataset.r = soon ? riOf(soon.code) : -1;
+    $('iDue').textContent = soon ? soon.date.split('-').reverse().join('.') : 'нет ближайших';
+    $('iDueS').textContent = soon ? `через ${daysTo(soon.date)} дн. · ${soon.title}` : 'сроки по вашим требованиям появятся здесь'; $('iDueS').title = soon ? soon.title : ''; }
   if ($('finv') && !bankSent) $('finv').textContent = '≈ ' + fmtR(openCost().reduce((a, k) => a + COST[k], 0));
   LABELS.final[0][2] = nr ? `${nr} ТРЕБОВАНИ${nr === 1 ? 'Е' : nr < 5 ? 'Я' : 'Й'} С РИСКОМ ШТРАФА` : 'РИСКОВ ШТРАФА НЕТ';
   applyF();
@@ -1671,7 +1699,8 @@ function updatePop() {
   $('pc').setAttribute('cx', p[0]); $('pc').setAttribute('cy', p[1]); $('pc').setAttribute('opacity', turning ? 0 : 1);
 }
 $('cImp').addEventListener('click', e => { const b = e.target.closest('.irow'); if (!b) return; const k = b.dataset.k, i = +b.dataset.r;
-  if (k === 'due' || k === 'fine') { if (i >= 0) selectReq(i); } else if (k === 'new') openNtf(); else if (BOOT.user.role === 'admin') location.href = '/admin'; else flash('База НПА', `${BOOT.stats.docs} актов, ${fmtN(BOOT.stats.chunks)} фрагментов — по ним ищет ИИ-юрист`); });
+  if (k === 'due' || k === 'fine' || k === 'over') { if (i >= 0) selectReq(i); else if (k === 'over') flash('Просроченных сроков нет', 'Все сроки по вашим требованиям соблюдены'); }
+  else if (k === 'new') openMon(); });
 // шапка, плитки и подвал — из данных профиля и базы
 { const c = BOOT.company, s = BOOT.stats, dt = v => new Date(v.includes('T') ? v : v.replace(' ', 'T') + 'Z').toLocaleDateString('ru-RU');
   $('mName').textContent = c.name; $('mName').title = c.name;
@@ -1684,7 +1713,13 @@ $('cImp').addEventListener('click', e => { const b = e.target.closest('.irow'); 
   $('legn').textContent = 'нажмите на точку';
   $('botL').innerHTML = `ПРАВОВОЙ МОНИТОРИНГ &nbsp;·&nbsp; ${s.docs} АКТОВ &nbsp;·&nbsp; ${fmtN(s.chunks)} ФРАГМЕНТОВ &nbsp;·&nbsp; ВАШИХ ТРЕБОВАНИЙ: ${RI.length}`;
   $('botR').innerHTML = `БАЗИС.КОМПЛАЕНС &nbsp;·&nbsp; ${s.llm ? 'RAG: ' + esc(s.llm.toUpperCase()) : 'RAG: ЦИТАТЫ БЕЗ LLM'} <b>//////</b>`;
-  $('iBase').textContent = `${s.docs} актов`; $('iBaseS').textContent = `${fmtN(s.chunks)} фрагментов`; $('iBaseS').title = s.model ? 'точность классификатора ' + Math.round(s.model.cv.atThr.precision * 100) + '%' : '';
+  { const od = RI.map((r, k) => k).filter(k => RI[k].overdue && !chkAll(k));
+    const ob = document.querySelector('[data-k=over]'); ob.dataset.r = od.length ? od[0] : -1;
+    ob.classList.toggle('over', od.length > 0);
+    const dd = od.length ? RI[od[0]].nextDue.split('-').reverse().join('.') : '';
+    $('iOver').textContent = od.length ? `${od.length} треб.` : 'нет';
+    $('iOverS').textContent = od.length ? `срок вышел ${dd}` : 'все сроки по вашим требованиям соблюдены';
+    $('iOverS').title = od.length ? `${RI[od[0]].s} · срок ${dd}` : 'Просроченных требований нет'; }
   const chgShort = s.lastChange ? String(s.lastChange.short).replace(/\s*\([^)]*\)/g, '').trim() : ''; $('iNew').textContent = chgShort || 'Изменений нет'; $('iNew').title = s.lastChange ? s.lastChange.short : '';
   $('iNewS').textContent = s.lastChange ? `ред. от ${dt(s.lastChange.detected_at)}` : s.checkedAt ? `сверено ${dt(s.checkedAt)}` : 'первая сверка — в течение суток';
   document.title = `${c.name} — Базис.Комплаенс`; }
@@ -1692,10 +1727,10 @@ $('cImp').addEventListener('click', e => { const b = e.target.closest('.irow'); 
 /* ================= знакомство с разделами (экскурсия) ================= */
 const TOUR = [
   { sel: 'mProf', title: 'ПРОФИЛЬ КОМПАНИИ', text: 'Здесь компания: название, ИНН, ОКВЭД, персонал и особенности бизнеса. По ИНН реквизиты подтягиваются из ЕГРЮЛ, а от отрасли зависит перечень применимых требований.' },
-  { sel: 'cUrg', title: 'МОЙ ЧЕК-ЛИСТ', text: 'Ваши задачи: что сделать, чем грозит просрочка и сколько шагов пройдено. Фильтры «Мои / Этот год / Квартал / Риски» помогают сосредоточиться на главном.' },
+  { sel: 'cUrg', title: 'МОЙ ЧЕК-ЛИСТ', text: 'Ваши задачи: что сделать, чем грозит просрочка и сколько шагов пройдено. Фильтры «Риски / Просрочено / Не выполнено / Срок в этом году» помогают сосредоточиться на самом срочном.' },
   { sel: 'cReq', title: 'ВСЕ ТРЕБОВАНИЯ', text: 'Полный перечень для вашего профиля. Каждая точка на графике — требование и уверенность классификатора. Нажмите на строку — откроется карточка с пунктами закона.' },
   { sel: 'cRag', title: 'ИИ-ЮРИСТ', text: 'Задайте вопрос своими словами — ответ строится только по проверенной базе НПА и всегда со ссылкой на статью и пункт.' },
-  { sel: 'cImp', title: 'ВАЖНО СЕЙЧАС', text: 'Ближайший срок, максимальный штраф по открытым рискам и сведения о новых редакциях актов — то, что нельзя пропустить.' },
+  { sel: 'cImp', title: 'ВАЖНО СЕЙЧАС', text: 'Просроченные сроки, ближайшая дата, максимальный штраф по открытым рискам и последние изменения актов — то, что нельзя пропустить.' },
   { sel: 'cAg', title: 'ВЕДОМСТВА', text: 'Кто и что проверяет у вашего бизнеса. Нажмите на ведомство — увидите его требования и найдёте его дом на макете.' },
 ];
 let tourI = 0;
@@ -1722,29 +1757,57 @@ async function tourDone(skip) {
 { const o = BOOT.onboarding, t = o && o.tour;
   if (o && !(t && t.done)) tourShow(Math.max(0, Math.min(TOUR.length - 1, (t && t.step) || 0)));
 }
-const FLT = { scope: 'all', period: 'all', status: 'all' };
+const FLT = { status: 'all', period: 'all' };
 const TODAY = new Date().toISOString().slice(0, 10), QOF = d => Math.floor((+d.slice(5, 7) - 1) / 3);
-function pMatch(r, period) {
+function pMatch(r, period, done = r.doneAll) {
   if (period === 'all') return true;
-  const y = TODAY.slice(0, 4), q = QOF(TODAY);
-  if (period === 'year') return (r.nextDue ? r.nextDue.startsWith(y) : false) || !!r.overdue || (!r.doneAll && r.per !== 'ongoing');
-  if (period === 'quarter') return (r.nextDue ? r.nextDue.startsWith(y) && QOF(r.nextDue) === q : false) || !!r.overdue || (!r.doneAll && (r.per === 'quarterly' || r.per === 'monthly'));
+  const y = TODAY.slice(0, 4), q = QOF(TODAY), d = r.nextDue;
+  const over = !!r.overdue && !done;
+  if (period === 'year') return (!!d && d.startsWith(y)) || over;
+  if (period === 'quarter') return (!!d && d.startsWith(y) && QOF(d) === q) || over;
   return true;
 }
-const manager = BOOT.user.memberRole === 'owner' || BOOT.user.memberRole === 'manager';
-const matchF = r => (FLT.scope === 'all' || r.mine || (FLT.scope === 'team' && manager))
-  && !(FLT.status === 'open' && r.doneAll) && !(FLT.status === 'done' && !r.doneAll) && !(FLT.status === 'risk' && r.status !== 'risk')
-  && pMatch(r, FLT.period);
-const CHIPS = [['scope', 'all', 'Все'], ['scope', 'mine', 'Мои'],
-  ['period', 'year', 'Этот год'], ['period', 'quarter', 'Квартал'],
-  ['status', 'risk', 'Риски'], ['status', 'done', 'Выполнено']];
-$('fchips').innerHTML = CHIPS.map(([f, v, l]) => `<button type="button" class="fchip" data-f="${f}" data-v="${v}">${l}</button>`).join('');
-function applyF() {
-  for (const k of RI.keys()) { const el = reqEls[k]; if (el) el.d.style.display = matchF(RI[k]) ? '' : 'none'; }
-  for (const e of urgEls) if (e && e.b) e.b.style.display = matchF(RI[e.k]) ? '' : 'none';
-  document.querySelectorAll('#fchips .fchip').forEach(b => b.classList.toggle('on', FLT[b.dataset.f] === b.dataset.v));
+// Фильтр «Мои» убран: в личном кабинете все требования и так ваши, а в командном
+// ответственный указан в карточке. Полезны срочность (риск / просрочка) и срок.
+const matchK = k => { const r = RI[k], done = chkAll(k);
+  return pMatch(r, FLT.period, done) && (
+    FLT.status === 'all' ? true :
+    FLT.status === 'risk' ? stOf(k) === 'risk' :
+    FLT.status === 'overdue' ? !!r.overdue && !done :
+    FLT.status === 'open' ? !done :
+    FLT.status === 'done' ? done : true); };
+const CHIPS = [['status', 'all', 'Все'], ['status', 'risk', 'Риски'], ['status', 'overdue', 'Просрочено'],
+  ['status', 'open', 'Не выполнено'], ['status', 'done', 'Выполнено'],
+  ['period', 'year', 'Срок в этом году'], ['period', 'quarter', 'Этот квартал']];
+// сколько требований попадёт в чек-лист, если включить этот фильтр
+const chipCount = (f, v) => {
+  const was = { ...FLT };
+  if (f === 'status' && v === 'all') { FLT.status = 'all'; FLT.period = 'all'; } else FLT[f] = v;
+  const n = RI.reduce((a, _, k) => a + (matchK(k) ? 1 : 0), 0);
+  FLT.status = was.status; FLT.period = was.period;
+  return n;
+};
+const chipOn = (f, v) => f === 'status' && v === 'all' ? FLT.status === 'all' && FLT.period === 'all' : FLT[f] === v;
+function chipsPaint() {
+  const fresh = CHIPS.map(([f, v, l]) => `<button type="button" class="fchip${chipOn(f, v) ? ' on' : ''}" data-f="${f}" data-v="${v}">${l}<b>${chipCount(f, v)}</b></button>`).join('');
+  if ($('fchips').innerHTML !== fresh) $('fchips').innerHTML = fresh;
 }
-$('fchips').onclick = e => { const b = e.target.closest('.fchip'); if (!b) return; const f = b.dataset.f, v = b.dataset.v; FLT[f] = FLT[f] === v ? 'all' : v; applyF(); };
+function applyF() {
+  for (const k of RI.keys()) { const el = reqEls[k]; if (el) el.d.style.display = matchK(k) ? '' : 'none'; }
+  for (let g = 0; g < grpEls.length; g++) if (grpEls[g]) grpEls[g].d.style.display = itemsOf(g).some(matchK) ? '' : 'none';
+  let shown = 0;
+  for (const e of urgEls) if (e && e.b) { const vis = matchK(e.k); e.b.style.display = vis ? '' : 'none'; if (vis) shown++; }
+  chipsPaint();
+  let fe = $('fempty');
+  if (!fe) { fe = document.createElement('p'); fe.id = 'fempty'; fe.className = 'fempty'; }
+  fe.textContent = 'Под этот фильтр требований нет. Нажмите «Все», чтобы вернуться к полному чек-листу.';
+  fe.hidden = shown > 0 || !urgEls.length;
+  if (fe.parentNode !== $('urg')) $('urg').append(fe);
+}
+$('fchips').onclick = e => { const b = e.target.closest('.fchip'); if (!b) return; const f = b.dataset.f, v = b.dataset.v;
+  if (f === 'status' && v === 'all') { FLT.status = 'all'; FLT.period = 'all'; }
+  else FLT[f] = FLT[f] === v ? 'all' : v;
+  applyF(); };
 applyF();
 const roleName = r => ROLEN[r] || r || '';
 async function loadTeam() {
@@ -1759,7 +1822,7 @@ $('teamOpen').onclick = async e => {
   try { await loadTeam(); } catch (err) { $('teamMsg').className = 'tmsg err'; $('teamMsg').textContent = err.message; }
 };
 // Переход из онбординга «Команда»: /#team — сразу открыть панель команды.
-if (location.hash === '#team' && manager) { history.replaceState(null, '', location.pathname); $('teamOpen').click(); }
+if (location.hash === '#team' && (BOOT.user.memberRole === 'owner' || BOOT.user.memberRole === 'manager')) { history.replaceState(null, '', location.pathname); $('teamOpen').click(); }
 $('teamX').onclick = () => { $('teamP').hidden = true; };
 $('teamF').onsubmit = async e => {
   e.preventDefault();
