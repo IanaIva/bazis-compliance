@@ -1,4 +1,6 @@
 node_modules/
 data/
+demo/
 .env
 *.log
+*.tmp.docx
