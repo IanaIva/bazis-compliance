@@ -363,6 +363,13 @@ footer .sp{margin-left:auto}
 </footer>
 
 <script>
+// Открыт файлом, а не сервером: кнопки /login и /demo требуют запущенного Node.js.
+if (location.protocol === 'file:') {
+  const b = document.createElement('div');
+  b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99;background:#1c2426;color:#fff;padding:12px 18px;font:500 13px/1.45 Inter,sans-serif;text-align:center';
+  b.innerHTML = 'Лендинг работает через сервер: в папке проекта выполните <b>npm install</b> и <b>npm start</b>, затем откройте <b>http://localhost:3000</b>. Открытый файлом лендинг показывает только вёрстку.';
+  document.body.appendChild(b);
+}
 // Клик по e-mail в таблице доступа подставляет учётку в форму входа.
 document.querySelectorAll('.creds td:nth-child(2)').forEach(td => {
   const email = td.textContent.trim();
