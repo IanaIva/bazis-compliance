@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Базис.Комплаенс — какие требования закона касаются вашей компании</title>
+<meta name="description" content="Персональный правовой мониторинг для малого и среднего бизнеса Москвы: применимые требования со ссылкой на статью, чек-листы и ответы ИИ-юриста по проверенной базе НПА.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f4f3;--bg2:#e2e5e4;--ink:#1c2426;--mid:#667173;--faint:#a3abac;
+  --line:#d9dedd;--or:#cc2222;--teal:#12a18a;--card:#fff;--soft:#fafbfa;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{
+  font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--ink);
+  background:radial-gradient(90% 70% at 50% 0%,#fdfdfc 0%,var(--bg) 55%,var(--bg2) 100%) fixed;
+  -webkit-font-smoothing:antialiased;line-height:1.5;
+}
+a{color:inherit}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+
+/* ── шапка ── */
+.nav{position:sticky;top:0;z-index:20;background:rgba(243,244,243,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav-in{max-width:78rem;margin:0 auto;display:flex;align-items:center;gap:1.6rem;padding:.8rem 1.4rem}
+.brand{display:flex;align-items:center;gap:.65rem;text-decoration:none}
+.brand .mk{width:2.1rem;height:2.1rem;background:var(--or);color:#fff;display:grid;place-items:center;
+  font:700 .72rem 'JetBrains Mono',monospace;letter-spacing:.02em}
+.brand b{font:700 1.05rem/1 Inter,sans-serif;letter-spacing:-.01em}
+.brand b em{font-style:normal;color:var(--or)}
+.nav nav{margin-left:auto;display:flex;gap:1.3rem;font-size:.86rem;align-items:center}
+.nav nav a{color:var(--mid);text-decoration:none;padding:.2rem 0;border-bottom:1px solid transparent}
+.nav nav a:hover{color:var(--or);border-color:var(--or)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border:1px solid var(--or);
+  background:var(--or);color:#fff;font:600 .92rem Inter,sans-serif;padding:.72rem 1.25rem;cursor:pointer;
+  text-decoration:none;transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 .5rem 1.4rem rgba(204,34,34,.18)}
+.btn.g{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn.g:hover{box-shadow:0 .5rem 1.4rem rgba(28,36,38,.10)}
+.btn.sm{padding:.5rem .85rem;font-size:.82rem}
+
+/* ── общее ── */
+.wrap{max-width:78rem;margin:0 auto;padding:0 1.4rem}
+section{padding:3.2rem 0}
+.eyebrow{font:600 .64rem 'JetBrains Mono',monospace;letter-spacing:.2em;color:var(--or);text-transform:uppercase}
+h2{font:700 1.85rem/1.14 Inter,sans-serif;letter-spacing:-.02em;margin-top:.55rem}
+.lead{font-size:1rem;color:var(--mid);max-width:44rem;margin-top:.7rem;line-height:1.6}
+
+/* ── hero ── */
+.hero{padding:2.6rem 0 1.6rem}
+.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:2.6rem;align-items:center}
+.hero h1{font:700 3rem/1.06 Inter,sans-serif;letter-spacing:-.035em;margin-top:.75rem}
+.hero h1 em{font-style:normal;color:var(--or)}
+.hero .lead{font-size:1.08rem;margin-top:1rem;max-width:34rem}
+.cta{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:1.6rem;align-items:center}
+.cta .note{font-size:.76rem;color:var(--faint);line-height:1.4;max-width:13rem}
+.hero .checks{display:flex;flex-wrap:wrap;gap:.45rem 1.2rem;margin-top:1.3rem;font-size:.79rem;color:var(--mid)}
+.hero .checks span::before{content:'✓';color:var(--teal);font-weight:700;margin-right:.4rem}
+
+/* мокап интерфейса */
+.shot{background:var(--card);border-top:.32rem solid var(--or);box-shadow:0 1.4rem 3.6rem rgba(28,36,38,.14);padding:1rem 1.05rem 1.05rem}
+.shot .bar{display:flex;align-items:center;gap:.4rem;padding-bottom:.6rem;border-bottom:1px solid var(--line);
+  font:500 .58rem 'JetBrains Mono',monospace;letter-spacing:.1em;color:var(--mid)}
+.shot .bar i{width:.42rem;height:.42rem;background:var(--line);border-radius:50%}
+.shot .bar b{margin-left:auto;color:var(--ink);letter-spacing:.06em}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem;margin-top:.7rem}
+.kpi{border-left:.2rem solid var(--or);padding:.2rem .55rem}
+.kpi span{display:block;font:500 .52rem 'JetBrains Mono',monospace;letter-spacing:.1em;color:var(--mid)}
+.kpi b{display:block;font-size:1.2rem;letter-spacing:-.02em;margin-top:.1rem}
+.kpi.risk{border-left-color:var(--or)}
+.kpi.ok{border-left-color:var(--teal)}
+.req{display:flex;gap:.6rem;align-items:flex-start;padding:.5rem 0;border-bottom:1px dashed var(--line);font-size:.78rem}
+.req:last-child{border-bottom:0}
+.req i{width:.5rem;height:.5rem;flex:none;margin-top:.32rem;background:var(--or)}
+.req i.t{background:var(--teal)}
+.req div{flex:1;min-width:0}
+.req b{display:block;font-weight:600;line-height:1.25}
+.req small{display:block;color:var(--mid);font-size:.66rem;margin-top:.12rem}
+.req em{font-style:normal;font:600 .54rem 'JetBrains Mono',monospace;letter-spacing:.06em;
+  background:var(--or);color:#fff;padding:.16rem .34rem;white-space:nowrap}
+.req em.t{background:var(--teal)}
+
+/* ── метрики ── */
+.strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(255,255,255,.55)}
+.strip .in{max-width:78rem;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;padding:1.2rem 1.4rem}
+.strip b{display:block;font:700 1.45rem/1 Inter,sans-serif;letter-spacing:-.02em}
+.strip span{display:block;font:500 .58rem 'JetBrains Mono',monospace;letter-spacing:.12em;color:var(--mid);margin-top:.3rem;text-transform:uppercase}
+
+/* ── шаги ── */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem;margin-top:1.6rem}
+.step{background:var(--card);border:1px solid var(--line);padding:1.15rem 1.15rem 1.25rem;position:relative}
+.step .n{font:700 .7rem 'JetBrains Mono',monospace;letter-spacing:.12em;color:var(--or)}
+.step h3{font:600 1rem/1.3 Inter,sans-serif;margin-top:.5rem}
+.step p{font-size:.83rem;color:var(--mid);line-height:1.55;margin-top:.45rem}
+
+/* ── для кого ── */
+.who{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem;margin-top:1.6rem}
+.person{background:var(--card);border:1px solid var(--line);border-top:.22rem solid var(--ink);padding:1.1rem 1.15rem}
+.person:nth-child(2){border-top-color:var(--or)}
+.person:nth-child(3){border-top-color:var(--teal)}
+.person .role{font:600 .6rem 'JetBrains Mono',monospace;letter-spacing:.12em;color:var(--mid);text-transform:uppercase}
+.person h3{font:600 .98rem/1.3 Inter,sans-serif;margin-top:.4rem}
+.person ul{list-style:none;margin-top:.6rem}
+.person li{font-size:.8rem;color:var(--mid);line-height:1.45;padding-left:.9rem;position:relative;margin-top:.32rem}
+.person li::before{content:'';position:absolute;left:0;top:.55em;width:.28rem;height:.28rem;background:var(--or)}
+.person:nth-child(3) li::before{background:var(--teal)}
+
+/* ── доверие ── */
+.trust{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem;margin-top:1.6rem}
+.tcard{background:var(--soft);border:1px solid var(--line);padding:1.05rem 1.1rem}
+.tcard h3{font:600 .92rem Inter,sans-serif}
+.tcard p{font-size:.8rem;color:var(--mid);line-height:1.5;margin-top:.4rem}
+.tcard .src{display:inline-block;margin-top:.6rem;font:500 .6rem 'JetBrains Mono',monospace;letter-spacing:.06em;
+  border:1px solid var(--line);background:#fff;padding:.2rem .4rem;color:var(--mid)}
+
+/* ── доступ ── */
+.access{background:var(--ink);color:#fff;margin-top:1rem}
+.access .in{max-width:78rem;margin:0 auto;padding:2.4rem 1.4rem;display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:center}
+.access .eyebrow{color:#ff8a7a}
+.access h2{color:#fff}
+.access .lead{color:#b9c1c2}
+.access .btn{background:#fff;color:var(--ink);border-color:#fff}
+.access .btn.g{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.creds{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);padding:.9rem 1rem}
+.creds h3{font:600 .6rem 'JetBrains Mono',monospace;letter-spacing:.14em;color:#b9c1c2;text-transform:uppercase}
+.creds table{width:100%;border-collapse:collapse;margin-top:.5rem;font-size:.78rem}
+.creds th{font:500 .54rem 'JetBrains Mono',monospace;letter-spacing:.1em;color:#8f9a9c;text-align:left;padding:.3rem .3rem;border-bottom:1px solid rgba(255,255,255,.14)}
+.creds td{padding:.42rem .3rem;border-bottom:1px solid rgba(255,255,255,.08);color:#e8eceb}
+.creds td:last-child{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:#fff;white-space:nowrap}
+.creds tr:last-child td{border-bottom:0}
+.creds .go{color:#ff8a7a;text-decoration:none;border-bottom:1px solid rgba(255,138,122,.5);cursor:pointer}
+.creds p{font-size:.68rem;color:#8f9a9c;margin-top:.6rem;line-height:1.45}
+
+/* ── финал ── */
+.final{text-align:center;padding:3.4rem 0 2.6rem}
+.final h2{max-width:38rem;margin:.5rem auto 0}
+.final .cta{justify-content:center}
+footer{border-top:1px solid var(--line);background:rgba(255,255,255,.5)}
+footer .in{max-width:78rem;margin:0 auto;padding:1.3rem 1.4rem;display:flex;gap:1.2rem;flex-wrap:wrap;
+  font:500 .62rem 'JetBrains Mono',monospace;letter-spacing:.08em;color:var(--faint);text-transform:uppercase}
+footer a{color:var(--mid);text-decoration:none}
+footer a:hover{color:var(--or)}
+footer .sp{margin-left:auto}
+
+@media (max-width:980px){
+  .hero-grid,.access .in{grid-template-columns:1fr;gap:1.6rem}
+  .hero h1{font-size:2.1rem}
+  .steps,.who,.trust{grid-template-columns:1fr}
+  .strip .in{grid-template-columns:1fr 1fr;gap:.9rem}
+  .nav nav a:not(.btn){display:none}
+}
+@media print{
+  .nav,.access .btn,.final .cta{display:none}
+  body{background:#fff}
+  section{break-inside:avoid}
+  .shot,.step,.person,.tcard{box-shadow:none}
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="/"><span class="mk">БК</span><b>Базис<em>.</em>Комплаенс</b></a>
+    <nav>
+      <a href="#how">Как работает</a>
+      <a href="#who">Для кого</a>
+      <a href="#trust">Доверие</a>
+      <a href="#access">Демо-доступ</a>
+      <a class="btn g sm" href="/demo">Прототип</a>
+      <a class="btn sm" href="/login">Войти</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <!-- ═══ hero ═══ -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="eyebrow">Правовой мониторинг для МСП Москвы</div>
+        <h1>Какие требования закона касаются <em>именно вашей</em> компании</h1>
+        <p class="lead">Сервис определяет применимые нормативные акты по профилю бизнеса, объясняет требования простым языком со ссылкой на статью и напоминает о сроках. Без юридического отдела и ручного поиска по сотням документов.</p>
+        <div class="cta">
+          <a class="btn" href="/login#reg">Начать бесплатно</a>
+          <a class="btn g" href="/demo">Открыть демо-прототип</a>
+          <span class="note">Демо работает без регистрации: данные сохраняются в браузере.</span>
+        </div>
+        <div class="checks">
+          <span>Профиль — 2 минуты</span>
+          <span>Ссылка на статью в каждом ответе</span>
+          <span>Без установки</span>
+        </div>
+      </div>
+
+      <div class="shot" aria-hidden="true">
+        <div class="bar"><i></i><i></i><i></i><b>ООО «МЕДОК» · ОБЩЕПИТ</b></div>
+        <div class="kpis">
+          <div class="kpi"><span>ТРЕБОВАНИЙ</span><b>73</b></div>
+          <div class="kpi risk"><span>С РИСКОМ</span><b>29</b></div>
+          <div class="kpi ok"><span>ВЫПОЛНЕНО</span><b>9</b></div>
+        </div>
+        <div style="margin-top:.55rem">
+          <div class="req"><i></i><div><b>Эвакуационные пути и выходы свободны</b><small>МЧС России · ППР РФ № 1479 · п. 16, 23, 27</small></div><em>РИСК</em></div>
+          <div class="req"><i></i><div><b>Планы эвакуации на видных местах</b><small>МЧС России · ППР РФ № 1479 · п. 5</small></div><em>РИСК</em></div>
+          <div class="req"><i class="t"></i><div><b>Уведомление об обработке персональных данных</b><small>Роскомнадзор · 152-ФЗ · ст. 22</small></div><em class="t">ВЫПОЛНЕНО</em></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="strip">
+    <div class="in">
+      <div><b>134</b><span>акта в базе</span></div>
+      <div><b>50 470</b><span>фрагментов норм</span></div>
+      <div><b>6</b><span>ведомств</span></div>
+      <div><b>2 мин</b><span>до первого чек-листа</span></div>
+    </div>
+  </div>
+
+  <!-- ═══ как работает ═══ -->
+  <section id="how">
+    <div class="wrap">
+      <div class="eyebrow">Три шага</div>
+      <h2>От профиля до закрытого риска</h2>
+      <p class="lead">Сценарий собран целиком: настройка, персональный перечень, отметки шагов, ответы ИИ-юриста и уведомления об изменениях.</p>
+      <div class="steps">
+        <div class="step">
+          <div class="n">01 / ПРОФИЛЬ</div>
+          <h3>Опишите компанию</h3>
+          <p>Название, ОКВЭД, сотрудники, помещение и особенности. Реквизиты подтягиваются по ИНН. Две минуты — и сервис знает, какие нормы к вам применимы.</p>
+        </div>
+        <div class="step">
+          <div class="n">02 / ЧЕК-ЛИСТ</div>
+          <h3>Получите свои требования</h3>
+          <p>Только применимые акты с оценкой риска штрафа, сроком и шагами. Вместо сотен документов — список того, что нужно сделать именно вам.</p>
+        </div>
+        <div class="step">
+          <div class="n">03 / КОНТРОЛЬ</div>
+          <h3>Закрывайте и не пропускайте</h3>
+          <p>Отмечайте шаги — прогресс сохраняется. ИИ-юрист отвечает по проверенной базе НПА со ссылкой на пункт, уведомления сообщают об изменениях.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ для кого ═══ -->
+  <section id="who">
+    <div class="wrap">
+      <div class="eyebrow">Целевые роли</div>
+      <h2>Кому это экономит время</h2>
+      <p class="lead">Сервис рассчитан на малый и средний бизнес Москвы — до 250 сотрудников, без выделенного отдела правового мониторинга.</p>
+      <div class="who">
+        <div class="person">
+          <div class="role">Владелец / директор</div>
+          <h3>Видит риски, а не законы</h3>
+          <ul>
+            <li>Сколько требований висит и какие штрафы за ними</li>
+            <li>Что просрочено и что делать на этой неделе</li>
+            <li>3–5 часов в месяц на мониторинг — вместо ручного поиска</li>
+          </ul>
+        </div>
+        <div class="person">
+          <div class="role">Юрист / комплаенс</div>
+          <h3>Проверенная база и цитаты</h3>
+          <ul>
+            <li>Каждое требование — со ссылкой на первоисточник</li>
+            <li>Ответы ИИ строго по фрагментам НПА, без домыслов</li>
+            <li>Роли в команде: кадры, бухгалтер, охрана труда</li>
+          </ul>
+        </div>
+        <div class="person">
+          <div class="role">Управляющий / кадры</div>
+          <h3>Свои задачи и прогресс</h3>
+          <ul>
+            <li>Только назначенные требования, без лишнего</li>
+            <li>Пошаговые чек-листы с сохранением прогресса</li>
+            <li>Понятно, что уже сделано и что осталось</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ доверие ═══ -->
+  <section id="trust">
+    <div class="wrap">
+      <div class="eyebrow">Почему можно верить ответам</div>
+      <h2>Источник, цитата и честные границы</h2>
+      <div class="trust">
+        <div class="tcard">
+          <h3>Ссылка на статью</h3>
+          <p>Каждое требование и каждый ответ ИИ сопровождаются пунктом акта и ссылкой на первоисточник. Можно проверить формулировку в один клик.</p>
+          <span class="src">ППР РФ № 1479 · п. 16</span>
+        </div>
+        <div class="tcard">
+          <h3>RAG по базе НПА</h3>
+          <p>Ответ строится по найденным фрагментам актов, а не по памяти модели. Если ответа в базе нет — сервис честно об этом говорит.</p>
+          <span class="src">134 акта · 50 470 фрагментов</span>
+        </div>
+        <div class="tcard">
+          <h3>Данные под контролем</h3>
+          <p>Профиль и прогресс хранятся на сервере, доступ — по ролям. Специалист видит только свои требования, чужие компании недоступны.</p>
+          <span class="src">401 / 403 на сервере</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ демо-доступ ═══ -->
+  <section class="access" id="access">
+    <div class="in">
+      <div>
+        <div class="eyebrow">Для проверки</div>
+        <h2>Демо-доступ под разными ролями</h2>
+        <p class="lead">Войдите под тестовой учётной записью, чтобы проверить сценарий и разграничение прав. Все компании и сотрудники вымышлены.</p>
+        <div class="cta">
+          <a class="btn" href="/login?demo=owner">Войти как собственник</a>
+          <a class="btn g" href="/demo">Прототип без входа</a>
+        </div>
+      </div>
+      <div class="creds">
+        <h3>Тестовые учётные записи</h3>
+        <table>
+          <thead><tr><th>Роль</th><th>E-mail</th><th>Пароль</th></tr></thead>
+          <tbody>
+            <tr><td>Собственник · «Медок»</td><td>owner@demo.bazis</td><td>Demo12345</td></tr>
+            <tr><td>Кадры · «Медок»</td><td>hr@demo.bazis</td><td>Demo12345</td></tr>
+            <tr><td>Собственник · «Вектор»</td><td>owner2@demo.bazis</td><td>Demo12345</td></tr>
+          </tbody>
+        </table>
+        <p>Третья учётная запись — вторая компания: под ней видно, что данные «Медка» недоступны. Нажмите на e-mail, чтобы подставить его в форму входа.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ финал ═══ -->
+  <section class="final">
+    <div class="wrap">
+      <div class="eyebrow">Начните с профиля</div>
+      <h2>Две минуты — и вы знаете, что именно нужно вашей компании</h2>
+      <div class="cta">
+        <a class="btn" href="/login#reg">Зарегистрироваться</a>
+        <a class="btn g" href="/demo">Сначала посмотреть демо</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="in">
+    <span>Базис.Комплаенс · правовой мониторинг для МСП Москвы</span>
+    <a href="/demo">Прототип</a>
+    <a href="/login">Вход</a>
+    <a href="https://github.com/IanaIva/bazis-compliance">Код на GitHub</a>
+    <span class="sp">Не заменяет консультацию юриста · демо-данные вымышлены</span>
+  </div>
+</footer>
+
+<script>
+// Клик по e-mail в таблице доступа подставляет учётку в форму входа.
+document.querySelectorAll('.creds td:nth-child(2)').forEach(td => {
+  const email = td.textContent.trim();
+  td.innerHTML = `<a class="go" href="/login?demo=${encodeURIComponent(email)}">${email}</a>`;
+});
+</script>
+</body>
+</html>

@@ -300,7 +300,20 @@ app.get('/api/health', H(async (req, res) => res.json({ ok: true, ...(await stat
 // ---------- страницы ----------
 const WEB = path.join(ROOT, 'web');
 const page = f => (req, res) => res.sendFile(path.join(WEB, f));
-app.get('/', H(async (req, res) => { const u = await currentUser(req); if (!u) return res.redirect('/login'); if (!(await getCompany(u.id))) return res.redirect('/profile'); res.sendFile(path.join(WEB, 'app.html')); }));
+// Гость видит лендинг (ДЗ № 4, этап 1); вошедший пользователь — рабочий стол.
+app.get('/', H(async (req, res) => {
+  const u = await currentUser(req);
+  if (!u) return res.sendFile(path.join(WEB, 'landing.html'));
+  if (!(await getCompany(u.id))) return res.redirect('/profile');
+  res.sendFile(path.join(WEB, 'app.html'));
+}));
+app.get('/landing', page('landing.html'));
+// Интерактивный прототип из ДЗ № 3 — без входа, данные в браузере.
+app.get('/demo', (req, res) => {
+  const f = path.join(ROOT, 'docs', 'Базис_Комплаенс_прототип_v3.html');
+  if (!fs.existsSync(f)) return res.redirect('/login');
+  res.sendFile(f);
+});
 app.get('/favicon.ico', (req, res) => res.type('image/svg+xml').send('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" fill="#cc2222"/><path d="M4 12V4h4.2a2.1 2.1 0 0 1 1 3.9A2.2 2.2 0 0 1 8.4 12zm1.8-4.8h2a.8.8 0 0 0 0-1.6h-2zm0 3.2h2.3a.9.9 0 0 0 0-1.8H5.8z" fill="#fff"/></svg>'));
 app.get('/login', page('login.html'));
 app.get('/profile', H(async (req, res) => (await currentUser(req)) ? res.sendFile(path.join(WEB, 'profile.html')) : res.redirect('/login')));

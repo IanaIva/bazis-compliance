@@ -1,0 +1,115 @@
+{
+  "base": "http://127.0.0.1:3010",
+  "at": "2026-12-15T13:40:13.288Z",
+  "companies": {
+    "A": {
+      "id": 3,
+      "name": "ООО «Медок»"
+    },
+    "B": {
+      "id": 4,
+      "name": "ООО «Вектор»"
+    }
+  },
+  "total": 12,
+  "passed": 12,
+  "failed": 0,
+  "rows": [
+    {
+      "id": 1,
+      "title": "Дашборд без входа",
+      "expected": "401",
+      "got": "401",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "id": 2,
+      "title": "Сотрудник А → компания B по ID",
+      "expected": "403",
+      "got": "403",
+      "ok": true,
+      "extra": "POST /api/companies/4/select"
+    },
+    {
+      "id": 3,
+      "title": "Собственник B → компания A по ID",
+      "expected": "403",
+      "got": "403",
+      "ok": true,
+      "extra": "POST /api/companies/3/select"
+    },
+    {
+      "id": 4,
+      "title": "Сотрудник А → список команды",
+      "expected": "403",
+      "got": "403",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "id": 5,
+      "title": "Сотрудник А → настройки подписки",
+      "expected": "403",
+      "got": "403",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "id": 6,
+      "title": "Сотрудник А → назначение ответственного",
+      "expected": "403",
+      "got": "403",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "id": 7,
+      "title": "Собственник B → удалить участника A по ID",
+      "expected": "404",
+      "got": "404",
+      "ok": true,
+      "extra": "DELETE /api/team/members/6"
+    },
+    {
+      "id": 8,
+      "title": "Собственник B → сменить роль участника A",
+      "expected": "404",
+      "got": "404",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "id": 9,
+      "title": "Собственник B → шаг требования A",
+      "expected": "404",
+      "got": "404",
+      "ok": true,
+      "extra": "код fire-kitchen есть только у A"
+    },
+    {
+      "id": 10,
+      "title": "Сотрудник А → шаг чужого требования",
+      "expected": "403,404",
+      "got": "403",
+      "ok": true,
+      "extra": "код fire-exits назначен роли «safety»"
+    },
+    {
+      "id": 11,
+      "title": "Сотрудник А → в выдаче только его требования",
+      "expected": "true",
+      "got": "true",
+      "ok": true,
+      "extra": "требований: 12"
+    },
+    {
+      "id": 12,
+      "title": "Собственник B → профиль компании",
+      "expected": "4",
+      "got": "4",
+      "ok": true,
+      "extra": ""
+    }
+  ]
+}

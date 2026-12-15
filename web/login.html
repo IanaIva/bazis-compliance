@@ -30,6 +30,19 @@ const $ = id => document.getElementById(id); let reg = false;
 const mode = r => { reg = r; $('tLogin').classList.toggle('on', !r); $('tReg').classList.toggle('on', r); $('nameRow').hidden = !r; $('pwHint').hidden = !r; $('go').textContent = r ? 'Зарегистрироваться' : 'Войти'; $('ttl').textContent = r ? 'Регистрация' : 'Вход в сервис'; $('password').autocomplete = r ? 'new-password' : 'current-password'; $('msg').className = 'msg'; };
 $('tLogin').onclick = () => mode(false); $('tReg').onclick = () => mode(true);
 if (location.hash === '#reg') mode(true);
+// Демо-доступ: /login?demo=owner|hr|owner2 или /login?demo=<e-mail> подставляет тестовую учётку.
+const DEMO = {
+  owner: ['owner@demo.bazis', 'Demo12345'],
+  hr: ['hr@demo.bazis', 'Demo12345'],
+  owner2: ['owner2@demo.bazis', 'Demo12345'],
+};
+const dq = new URLSearchParams(location.search).get('demo');
+if (dq) {
+  const pair = DEMO[dq] || [dq, 'Demo12345'];
+  $('email').value = pair[0]; $('password').value = pair[1];
+  $('msg').textContent = 'Подставлена тестовая учётная запись — нажмите «Войти».';
+  setTimeout(() => $('f').requestSubmit(), 400);
+}
 $('f').addEventListener('submit', async e => {
   e.preventDefault(); $('go').disabled = true; $('msg').className = 'msg';
   try {

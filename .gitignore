@@ -4,3 +4,9 @@ demo/
 .env
 *.log
 *.tmp.docx
+
+# Исходники отчёта и презентации ДЗ № 4 (собираются в PDF)
+docs/dz4-report.html
+docs/dz4-presentation.html
+docs/dz4-*.png
+docs/dz4-demo-accounts.json

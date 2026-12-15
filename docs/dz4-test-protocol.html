@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Протокол пользовательского тестирования — Базис.Комплаенс</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f4f3;--ink:#1c2426;--mid:#667173;--line:#d9dedd;--or:#cc2222;--teal:#12a18a;--card:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:radial-gradient(90% 80% at 50% 20%,#fbfbfb,#f3f4f3 60%,#e2e5e4) fixed;min-height:100vh;padding:1.4rem}
+.wrap{max-width:64rem;margin:0 auto}
+.head{display:flex;align-items:center;gap:1rem;margin-bottom:1.2rem}
+.mk{width:2.4rem;height:2.4rem;background:var(--or);color:#fff;display:grid;place-items:center;font:700 .7rem 'JetBrains Mono',monospace}
+h1{font:700 1.35rem/1.15 Inter,sans-serif}.head .k{font:500 .6rem 'JetBrains Mono',monospace;letter-spacing:.16em;color:var(--mid);margin-top:.25rem}
+.card{background:#fff;border:1px solid var(--line);border-top:.3rem solid var(--or);padding:1.2rem 1.3rem;margin-top:1rem}
+h2{font:700 1rem/1.3 Inter,sans-serif;margin-bottom:.2rem}
+p.sub{font-size:.8rem;color:var(--mid);line-height:1.5;margin-bottom:.9rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.7rem}
+label.f{display:block;font-size:.75rem;font-weight:600}
+input,select,textarea{width:100%;border:1px solid var(--line);padding:.55rem .6rem;font:inherit;font-size:.9rem;margin-top:.3rem;background:#fff}
+textarea{min-height:4rem;resize:vertical}
+.btn{display:inline-block;border:1px solid var(--or);background:var(--or);color:#fff;font:600 .88rem Inter,sans-serif;padding:.65rem 1.1rem;cursor:pointer}
+.btn.g{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-top:.9rem}
+.timer{font:700 1.6rem 'JetBrains Mono',monospace;letter-spacing:.04em;min-width:7.5rem}
+.timer.run{color:var(--or)}
+.steps{display:grid;gap:.35rem;margin-top:.8rem}
+.step{display:flex;align-items:center;gap:.7rem;border:1px solid var(--line);padding:.55rem .7rem;font-size:.82rem;cursor:pointer;background:#fff}
+.step:hover{border-color:var(--or)}
+.step.on{border-color:var(--teal);background:rgba(18,161,138,.07)}
+.step b{width:1.6rem;height:1.6rem;display:grid;place-items:center;background:var(--bg);font:600 .65rem 'JetBrains Mono',monospace;flex:none}
+.step.on b{background:var(--teal);color:#fff}
+.flags{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.7rem}
+.flag{border:1px solid var(--line);padding:.35rem .6rem;font-size:.75rem;cursor:pointer;user-select:none}
+.flag.on{border-color:var(--or);color:var(--or)}
+table{width:100%;border-collapse:collapse;font-size:.78rem;margin-top:.6rem}
+th{font:600 .56rem 'JetBrains Mono',monospace;letter-spacing:.08em;color:var(--mid);text-align:left;padding:.4rem;border-bottom:1px solid var(--line)}
+td{padding:.42rem .4rem;border-bottom:1px dashed var(--line);vertical-align:top}
+.ok{color:var(--teal);font-weight:600}.bad{color:var(--or);font-weight:600}
+.metric{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.7rem;margin-top:.8rem}
+.metric div{border-left:.2rem solid var(--or);padding:.25rem .6rem}
+.metric span{display:block;font:500 .54rem 'JetBrains Mono',monospace;letter-spacing:.1em;color:var(--mid)}
+.metric b{display:block;font-size:1.2rem;margin-top:.15rem}
+.note{font-size:.7rem;color:var(--mid);line-height:1.45;margin-top:.6rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="mk">БК</div>
+    <div><h1>Протокол пользовательского тестирования</h1><div class="k">ДЗ № 4 · ЭТАП 2 · МОДЕРАТОР</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Сессия</h2>
+    <p class="sub">Откройте участнику лендинг <code>/</code> и не подсказывайте. Фиксируйте шаги, подсказки и ошибки. Данные хранятся в этом браузере и выгружаются в CSV.</p>
+    <div class="grid">
+      <label class="f">ID участника<input id="pid" placeholder="P1" maxlength="20"></label>
+      <label class="f">Роль
+        <select id="role"><option>Владелец / директор</option><option>Юрист / комплаенс</option><option>Управляющий / кадры</option><option>Другое</option></select>
+      </label>
+      <label class="f">Опыт с правовыми сервисами
+        <select id="exp"><option>Низкий</option><option>Средний</option><option>Высокий</option></select>
+      </label>
+    </div>
+    <div class="row">
+      <div class="timer" id="timer">00:00</div>
+      <button class="btn" id="start">Старт</button>
+      <button class="btn g" id="stop" disabled>Финиш</button>
+      <button class="btn g" id="reset">Сбросить</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Шаги сценария</h2>
+    <p class="sub">Отмечайте шаг, когда участник его выполнил. Порядок — как в задании.</p>
+    <div class="steps" id="steps"></div>
+    <div class="flags">
+      <span class="flag" data-f="hint">Была подсказка</span>
+      <span class="flag" data-f="error">Ошибка интерфейса</span>
+      <span class="flag" data-f="lost">Потерялся</span>
+    </div>
+    <label class="f" style="margin-top:.9rem">Заметки модератора<textarea id="notes" placeholder="Где возникли вопросы, что было непонятно"></textarea></label>
+    <div class="row"><button class="btn" id="save" disabled>Сохранить сессию</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Результаты</h2>
+    <div class="metric">
+      <div><span>СЕССИЙ</span><b id="mN">0</b></div>
+      <div><span>БЕЗ ПОДСКАЗОК</span><b id="mOk">—</b></div>
+      <div><span>СРЕДНЕЕ ВРЕМЯ</span><b id="mAvg">—</b></div>
+      <div><span>ДОШЛИ ДО КОНЦА</span><b id="mDone">—</b></div>
+    </div>
+    <table>
+      <thead><tr><th>ID</th><th>Роль</th><th>Время</th><th>Шагов</th><th>Подсказки</th><th>Статус</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="row">
+      <button class="btn g" id="csv">Выгрузить CSV</button>
+      <button class="btn g" id="clear">Очистить всё</button>
+    </div>
+    <p class="note">Критерий «дошёл без подсказок»: все шаги отмечены, флаг «Была подсказка» не установлен. Рекомендуемый объём — 3–5 участников из целевой аудитории.</p>
+  </div>
+</div>
+
+<script>
+const STEPS = [
+  'Понял, что делает сервис, по первому экрану',
+  'Нажал кнопку перехода в сценарий',
+  'Заполнил профиль компании',
+  'Открыл требование из чек-листа',
+  'Отметил шаг чек-листа',
+  'Обновил страницу и проверил сохранение',
+  'Задал вопрос ИИ-юристу',
+  'Оформил или изменил подписку',
+];
+const KEY = 'bz-dz4-test-sessions-v1';
+const $ = id => document.getElementById(id);
+const sessions = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+const store = v => localStorage.setItem(KEY, JSON.stringify(v));
+
+let t0 = null, tick = null, elapsed = 0, done = new Set(), flags = new Set();
+const fmt = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+
+$('steps').innerHTML = STEPS.map((s, i) => `<div class="step" data-i="${i}"><b>${String(i + 1).padStart(2, '0')}</b><span>${s}</span></div>`).join('');
+$('steps').onclick = e => {
+  const el = e.target.closest('.step'); if (!el || t0 === null) return;
+  const i = +el.dataset.i;
+  if (done.has(i)) { done.delete(i); el.classList.remove('on'); } else { done.add(i); el.classList.add('on'); }
+  paint();
+};
+document.querySelectorAll('.flag').forEach(f => f.onclick = () => {
+  const k = f.dataset.f;
+  if (flags.has(k)) { flags.delete(k); f.classList.remove('on'); } else { flags.add(k); f.classList.add('on'); }
+});
+function tickFn() { elapsed = Math.floor((Date.now() - t0) / 1000); $('timer').textContent = fmt(elapsed); }
+$('start').onclick = () => {
+  if (!$('pid').value.trim()) { $('pid').focus(); return; }
+  t0 = Date.now(); elapsed = 0; done.clear(); flags.clear();
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('on'));
+  document.querySelectorAll('.flag').forEach(f => f.classList.remove('on'));
+  $('start').disabled = true; $('stop').disabled = false; $('save').disabled = true;
+  $('timer').classList.add('run');
+  tick = setInterval(tickFn, 500);
+};
+$('stop').onclick = () => {
+  clearInterval(tick); tickFn();
+  $('stop').disabled = true; $('start').disabled = false; $('timer').classList.remove('run');
+  $('save').disabled = false;
+};
+$('reset').onclick = () => {
+  clearInterval(tick); t0 = null; elapsed = 0; done.clear(); flags.clear();
+  $('timer').textContent = '00:00'; $('timer').classList.remove('run');
+  $('start').disabled = false; $('stop').disabled = true; $('save').disabled = true;
+  document.querySelectorAll('.step,.flag').forEach(s => s.classList.remove('on'));
+};
+$('save').onclick = () => {
+  const list = sessions();
+  list.push({
+    id: $('pid').value.trim(), role: $('role').value, exp: $('exp').value,
+    seconds: elapsed, steps: done.size, stepsTotal: STEPS.length,
+    hint: flags.has('hint'), error: flags.has('error'), lost: flags.has('lost'),
+    notes: $('notes').value.trim(), at: new Date().toISOString(),
+  });
+  store(list); $('notes').value = ''; $('save').disabled = true; $('start').disabled = false;
+  render();
+};
+$('clear').onclick = () => { if (confirm('Удалить все сохранённые сессии?')) { store([]); render(); } };
+$('csv').onclick = () => {
+  const list = sessions(); if (!list.length) return;
+  const head = ['ID', 'Роль', 'Опыт', 'Секунды', 'Шагов', 'Всего шагов', 'Подсказка', 'Ошибка', 'Потерялся', 'Заметки', 'Дата'];
+  const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const csv = [head, ...list.map(s => [s.id, s.role, s.exp, s.seconds, s.steps, s.stepsTotal, s.hint ? 'да' : 'нет', s.error ? 'да' : 'нет', s.lost ? 'да' : 'нет', s.notes, s.at])]
+    .map(r => r.map(esc).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'dz4-test-sessions.csv'; a.click();
+};
+function paint() { $('save').disabled = done.size === 0 && t0 === null; }
+function render() {
+  const list = sessions();
+  $('rows').innerHTML = list.map(s => `<tr><td>${s.id}</td><td>${s.role}</td><td>${fmt(s.seconds)}</td><td>${s.steps}/${s.stepsTotal}</td><td>${s.hint ? 'да' : '—'}</td><td class="${s.steps === s.stepsTotal && !s.hint ? 'ok' : 'bad'}">${s.steps === s.stepsTotal && !s.hint ? 'без подсказок' : 'с подсказкой'}</td></tr>`).join('') || '<tr><td colspan="6" style="color:#667173">Пока нет сессий</td></tr>';
+  const n = list.length;
+  $('mN').textContent = n;
+  if (!n) { $('mOk').textContent = $('mAvg').textContent = $('mDone').textContent = '—'; return; }
+  const ok = list.filter(s => s.steps === s.stepsTotal && !s.hint).length;
+  const avg = Math.round(list.reduce((a, s) => a + s.seconds, 0) / n);
+  const doneAll = list.filter(s => s.steps === s.stepsTotal).length;
+  $('mOk').textContent = Math.round(ok / n * 100) + '%';
+  $('mAvg').textContent = fmt(avg);
+  $('mDone').textContent = Math.round(doneAll / n * 100) + '%';
+}
+render();
+</script>
+</body>
+</html>
