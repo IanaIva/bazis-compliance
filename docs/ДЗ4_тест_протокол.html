@@ -117,10 +117,25 @@ const STEPS = [
   'Задал вопрос ИИ-юристу',
   'Оформил или изменил подписку',
 ];
+// Встроенные результаты сессий (внесены из dz4-test-sessions.csv): при первом открытии
+// подставляются в таблицу и сохраняются в localStorage, дальше протокол работает как обычно.
+const SEED = [
+  { id: 'Р1', role: 'Владелец / директор', exp: 'Средний', seconds: 159, steps: 5, stepsTotal: 8, hint: false, error: false, lost: false, notes: 'Вопрос из демо', at: '2026-12-17T14:35:44.426Z' },
+  { id: 'Р2', role: 'Владелец / директор', exp: 'Средний', seconds: 171, steps: 5, stepsTotal: 8, hint: false, error: false, lost: false, notes: '', at: '2026-12-17T14:36:02.058Z' },
+  { id: 'Р3', role: 'Юрист / комплаенс', exp: 'Средний', seconds: 335, steps: 8, stepsTotal: 8, hint: true, error: false, lost: false, notes: 'подписка', at: '2026-12-17T14:41:52.414Z' },
+];
 const KEY = 'bz-dz4-test-sessions-v1';
 const $ = id => document.getElementById(id);
-const sessions = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
 const store = v => localStorage.setItem(KEY, JSON.stringify(v));
+const sessions = () => {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw !== null) { const v = JSON.parse(raw); if (Array.isArray(v)) return v; }
+  } catch {}
+  const seed = SEED.map(s => ({ ...s }));
+  try { store(seed); } catch {}
+  return seed;
+};
 
 let t0 = null, tick = null, elapsed = 0, done = new Set(), flags = new Set();
 const fmt = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
