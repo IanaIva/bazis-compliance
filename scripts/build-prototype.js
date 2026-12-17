@@ -62,12 +62,6 @@ if (!html.includes('__protoNav')) throw new Error('Не удалось вста�
 // 3. Программные переходы на профиль тоже гасим.
 html = html.replaceAll("location.href = '/profile'", "__protoNav('профиль компании')");
 
-// 4. Пометка режима: это прототип, данные лежат в браузере.
-html = html.replace(
-  'ДЕМО-СТЕНД · ДАННЫЕ ХРАНЯТСЯ В БРАУЗЕРЕ',
-  'ПРОТОТИП · ДАННЫЕ ХРАНЯТСЯ В БРАУЗЕРЕ',
-);
-
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, html, 'utf8');
 console.log('прототип собран:', path.relative(ROOT, OUT), (html.length / 1024).toFixed(0) + ' КБ');

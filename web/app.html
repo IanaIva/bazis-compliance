@@ -28,6 +28,8 @@ body{font-family:'JetBrains Mono',ui-monospace,monospace;color:var(--ink);-webki
 .hud button,.hud .card,.hud .meta a,.hud .meta button,.imp,#toast.show{pointer-events:auto}
 .hud .meta a{cursor:pointer}
 #fchips{display:flex;flex-wrap:wrap;gap:.3rem;margin:.45rem 0 .5rem}
+#schips{display:flex;flex-wrap:wrap;gap:.3rem;margin:.42rem 0 .15rem;align-items:center}
+#schips .slab{font:600 0.56rem 'JetBrains Mono',monospace;letter-spacing:.1em;color:var(--mid);margin-right:.1rem}
 .fchip{border:1px solid var(--line);background:#fff;font:600 0.60rem 'JetBrains Mono',monospace;letter-spacing:.04em;padding:.28rem .45rem;cursor:pointer;color:var(--mid);white-space:nowrap}
 .fchip b{font-weight:700;color:var(--ink);margin-left:.15rem}
 .fchip.on{border-color:var(--or);color:var(--or)}.fchip.on b{color:var(--or)}
@@ -481,6 +483,7 @@ body.night .panel .warnb{background:#2a2414;color:#e6c27a}
       <div class="cls"><div class="row"><span>КЛАССИФИКАТОР ПРИМЕНИМОСТИ</span><span>УВЕРЕННОСТЬ</span></div>
       <div style="position:relative"><canvas id="chart"></canvas><div id="ctip"></div></div>
       <div class="leg"><span><i></i><span id="legn"></span></span><span><i class="g"></i>не про вас</span></div></div>
+      <div id="schips"></div>
       <div id="reqs"></div></section>
     </div>
 
@@ -1728,7 +1731,7 @@ $('cImp').addEventListener('click', e => { const b = e.target.closest('.irow'); 
 const TOUR = [
   { sel: 'mProf', title: 'ПРОФИЛЬ КОМПАНИИ', text: 'Здесь компания: название, ИНН, ОКВЭД, персонал и особенности бизнеса. По ИНН реквизиты подтягиваются из ЕГРЮЛ, а от отрасли зависит перечень применимых требований.' },
   { sel: 'cUrg', title: 'МОЙ ЧЕК-ЛИСТ', text: 'Ваши задачи: что сделать, чем грозит просрочка и сколько шагов пройдено. Фильтры «Риски / Просрочено / Не выполнено / Срок в этом году» помогают сосредоточиться на самом срочном.' },
-  { sel: 'cReq', title: 'ВСЕ ТРЕБОВАНИЯ', text: 'Полный перечень для вашего профиля. Каждая точка на графике — требование и уверенность классификатора. Нажмите на строку — откроется карточка с пунктами закона.' },
+  { sel: 'cReq', title: 'ВСЕ ТРЕБОВАНИЯ', text: 'Полный перечень для вашего профиля. Каждая точка на графике — требование и уверенность классификатора. Перечень можно отсортировать по риску штрафа или по актуальности (ближайшему сроку) и скрыть выполненные. Нажмите на строку — откроется карточка с пунктами закона.' },
   { sel: 'cRag', title: 'ИИ-ЮРИСТ', text: 'Задайте вопрос своими словами — ответ строится только по проверенной базе НПА и всегда со ссылкой на статью и пункт.' },
   { sel: 'cImp', title: 'ВАЖНО СЕЙЧАС', text: 'Просроченные сроки, ближайшая дата, максимальный штраф по открытым рискам и последние изменения актов — то, что нельзя пропустить.' },
   { sel: 'cAg', title: 'ВЕДОМСТВА', text: 'Кто и что проверяет у вашего бизнеса. Нажмите на ведомство — увидите его требования и найдёте его дом на макете.' },
@@ -1779,6 +1782,26 @@ const matchK = k => { const r = RI[k], done = chkAll(k);
 const CHIPS = [['status', 'all', 'Все'], ['status', 'risk', 'Риски'], ['status', 'overdue', 'Просрочено'],
   ['status', 'open', 'Не выполнено'], ['status', 'done', 'Выполнено'],
   ['period', 'year', 'Срок в этом году'], ['period', 'quarter', 'Этот квартал']];
+// сортировка «Все требования»: по риску штрафа или по актуальности (ближайший срок), плюс скрытие выполненных
+const SORTS = [['default', 'По умолчанию', 'Порядок каталога: по ведомствам, риски выше'],
+  ['risk', 'По риску', 'Сначала риски штрафа — от большего штрафа, затем рекомендации'],
+  ['due', 'По актуальности', 'Сначала ближайшие сроки и просроченные']];
+const SRT = { by: 'default', hideDone: false };
+let reqsOrder = null, reqsSig = '';
+const stRank = k => stOf(k) === 'risk' ? 0 : stOf(k) === 'rec' ? 1 : 2;
+const cmpRisk = (p, q) => stRank(p) - stRank(q) || (RI[q].fineMax || 0) - (RI[p].fineMax || 0) || RI[q].p - RI[p].p || p - q;
+const cmpDue = (p, q) => {
+  const gp = stOf(p) === 'ok' ? 2 : RI[p].nextDue ? 0 : 1, gq = stOf(q) === 'ok' ? 2 : RI[q].nextDue ? 0 : 1;
+  return gp - gq || String(RI[p].nextDue || '').localeCompare(String(RI[q].nextDue || '')) || stRank(p) - stRank(q) || p - q;
+};
+const CMP = { risk: cmpRisk, due: cmpDue };
+function sortPaint() {
+  const done = RI.reduce((a, _, k) => a + (stOf(k) === 'ok' ? 1 : 0), 0);
+  const fresh = '<span class="slab">СОРТИРОВКА</span>'
+    + SORTS.map(([v, l, t]) => `<button type="button" class="fchip${SRT.by === v ? ' on' : ''}" data-s="${v}" title="${t}">${l}</button>`).join('')
+    + `<button type="button" class="fchip${SRT.hideDone ? ' on' : ''}" data-h="1" aria-pressed="${SRT.hideDone}" title="Не показывать выполненные требования">Скрыть выполненные<b>${done}</b></button>`;
+  if ($('schips').innerHTML !== fresh) $('schips').innerHTML = fresh;
+}
 // сколько требований попадёт в чек-лист, если включить этот фильтр
 const chipCount = (f, v) => {
   const was = { ...FLT };
@@ -1793,20 +1816,40 @@ function chipsPaint() {
   if ($('fchips').innerHTML !== fresh) $('fchips').innerHTML = fresh;
 }
 function applyF() {
-  for (const k of RI.keys()) { const el = reqEls[k]; if (el) el.d.style.display = matchK(k) ? '' : 'none'; }
-  for (let g = 0; g < grpEls.length; g++) if (grpEls[g]) grpEls[g].d.style.display = itemsOf(g).some(matchK) ? '' : 'none';
+  const visK = k => matchK(k) && !(SRT.hideDone && stOf(k) === 'ok');
+  const box = $('reqs');
+  if (!reqsOrder) reqsOrder = [...box.children];
+  // порядок строк в «Все требования»: каталог, по риску штрафа или по актуальности (ближайший срок)
+  const keys = RI.map((_, k) => k).filter(visK);
+  const sig = SRT.by + '|' + keys.join(',');
+  if (sig !== reqsSig) {
+    reqsSig = sig;
+    if (SRT.by === 'default') for (const n of reqsOrder) box.append(n);
+    else for (const k of keys.slice().sort(CMP[SRT.by])) box.append(reqEls[k].d);
+  }
+  for (const k of RI.keys()) { const el = reqEls[k]; if (el) el.d.style.display = visK(k) ? '' : 'none'; }
+  const grouped = SRT.by === 'default';
+  for (let g = 0; g < grpEls.length; g++) if (grpEls[g]) grpEls[g].d.style.display = grouped && itemsOf(g).some(visK) ? '' : 'none';
   let shown = 0;
-  for (const e of urgEls) if (e && e.b) { const vis = matchK(e.k); e.b.style.display = vis ? '' : 'none'; if (vis) shown++; }
-  chipsPaint();
+  for (const e of urgEls) if (e && e.b) { const vis = visK(e.k); e.b.style.display = vis ? '' : 'none'; if (vis) shown++; }
+  chipsPaint(); sortPaint();
   let fe = $('fempty');
   if (!fe) { fe = document.createElement('p'); fe.id = 'fempty'; fe.className = 'fempty'; }
   fe.textContent = 'Под этот фильтр требований нет. Нажмите «Все», чтобы вернуться к полному чек-листу.';
   fe.hidden = shown > 0 || !urgEls.length;
   if (fe.parentNode !== $('urg')) $('urg').append(fe);
+  let fr = $('femptyReq');
+  if (!fr) { fr = document.createElement('p'); fr.id = 'femptyReq'; fr.className = 'fempty'; }
+  fr.textContent = 'Под этот фильтр требований нет. Нажмите «Все» или снимите «Скрыть выполненные».';
+  if (keys.length === 0) { if (fr.parentNode !== box || box.lastElementChild !== fr) box.append(fr); }
+  else if (fr.parentNode) fr.remove();
 }
 $('fchips').onclick = e => { const b = e.target.closest('.fchip'); if (!b) return; const f = b.dataset.f, v = b.dataset.v;
   if (f === 'status' && v === 'all') { FLT.status = 'all'; FLT.period = 'all'; }
   else FLT[f] = FLT[f] === v ? 'all' : v;
+  applyF(); };
+$('schips').onclick = e => { const b = e.target.closest('.fchip'); if (!b) return;
+  if (b.dataset.h) SRT.hideDone = !SRT.hideDone; else SRT.by = b.dataset.s;
   applyF(); };
 applyF();
 const roleName = r => ROLEN[r] || r || '';

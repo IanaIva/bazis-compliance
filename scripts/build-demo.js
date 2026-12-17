@@ -68,8 +68,6 @@ const before = html.length;
 html = html.replace('<script>', '<script src="boot.js"></script>\n<script src="demo-api.js"></script>\n<script>');
 // выход из демо не должен вести на несуществующий /login
 html = html.replace("await api('/api/auth/logout', {body:{}}); } catch (_) {} location.href = '/login';", "await api('/api/auth/logout', {body:{}}); } catch (_) {} location.reload();");
-// заметная, но не мешающая пометка о режиме демо
-html = html.replace('</body>', `<div id="demoBadge" style="position:fixed;right:1rem;bottom:3.4rem;z-index:60;background:#fff;border:1px solid #dfe4e4;border-left:.2rem solid #cc2222;padding:.35rem .6rem;font:600 .58rem/1.3 'JetBrains Mono',monospace;letter-spacing:.08em;color:#5F6A6C;box-shadow:0 .3rem 1rem rgba(30,45,45,.12);pointer-events:none">ДЕМО-СТЕНД · ДАННЫЕ ХРАНЯТСЯ В БРАУЗЕРЕ</div></body>`);
 
 if (html.length === before) { console.error('Не удалось внедрить демо-скрипты: изменилась разметка app.html'); process.exit(1); }
 fs.mkdirSync(DEMO, { recursive: true });
