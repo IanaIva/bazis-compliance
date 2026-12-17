@@ -5,8 +5,13 @@ demo/
 *.log
 *.tmp.docx
 
-# Исходники отчёта и презентации ДЗ № 4 (собираются в PDF)
+# Исходники отчёта, презентации и питча ДЗ № 4 (собираются в PDF)
 docs/dz4-report.html
 docs/dz4-presentation.html
+docs/dz4-pitch.html
 docs/dz4-*.png
 docs/dz4-demo-accounts.json
+
+# Сборка статического сайта для GitHub Pages и временные файлы предпросмотра
+pages-site/
+docs/_preview/

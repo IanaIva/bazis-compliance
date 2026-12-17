@@ -87,6 +87,7 @@ h2{font:700 1.85rem/1.14 Inter,sans-serif;letter-spacing:-.02em;margin-top:.55re
 .strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(255,255,255,.55)}
 .strip .in{max-width:78rem;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;padding:1.2rem 1.4rem}
 .strip b{display:block;font:700 1.45rem/1 Inter,sans-serif;letter-spacing:-.02em}
+.strip b.t{font-size:1.12rem;line-height:1.45rem;letter-spacing:-.01em;padding-top:.15rem}
 .strip span{display:block;font:500 .58rem 'JetBrains Mono',monospace;letter-spacing:.12em;color:var(--mid);margin-top:.3rem;text-transform:uppercase}
 
 /* ── шаги ── */
@@ -215,10 +216,10 @@ footer .sp{margin-left:auto}
 
   <div class="strip">
     <div class="in">
-      <div><b>134</b><span>акта в базе</span></div>
-      <div><b>50 470</b><span>фрагментов норм</span></div>
-      <div><b>6</b><span>ведомств</span></div>
       <div><b>2 мин</b><span>до первого чек-листа</span></div>
+      <div><b class="t">По профилю</b><span>только применимые требования</span></div>
+      <div><b class="t">По ролям</b><span>свои задачи у каждого сотрудника</span></div>
+      <div><b class="t">По статье</b><span>проверка нормы в один клик</span></div>
     </div>
   </div>
 
@@ -261,7 +262,7 @@ footer .sp{margin-left:auto}
           <ul>
             <li>Сколько требований висит и какие штрафы за ними</li>
             <li>Что просрочено и что делать на этой неделе</li>
-            <li>3–5 часов в месяц на мониторинг — вместо ручного поиска</li>
+            <li>Меньше времени на мониторинг — вместо ручного поиска</li>
           </ul>
         </div>
         <div class="person">
@@ -269,7 +270,7 @@ footer .sp{margin-left:auto}
           <h3>Проверенная база и цитаты</h3>
           <ul>
             <li>Каждое требование — со ссылкой на первоисточник</li>
-            <li>Ответы ИИ строго по фрагментам НПА, без домыслов</li>
+            <li>Ответы ИИ по найденным фрагментам НПА, со ссылкой на норму</li>
             <li>Роли в команде: кадры, бухгалтер, охрана труда</li>
           </ul>
         </div>
@@ -300,7 +301,7 @@ footer .sp{margin-left:auto}
         <div class="tcard">
           <h3>RAG по базе НПА</h3>
           <p>Ответ строится по найденным фрагментам актов, а не по памяти модели. Если ответа в базе нет — сервис честно об этом говорит.</p>
-          <span class="src">134 акта · 50 470 фрагментов</span>
+          <span class="src">ответ со ссылкой на норму</span>
         </div>
         <div class="tcard">
           <h3>Данные под контролем</h3>
