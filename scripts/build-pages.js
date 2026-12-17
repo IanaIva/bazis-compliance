@@ -42,7 +42,7 @@ sub(`          <a class="btn" href="/login#reg">Начать бесплатно<
 cut('  <!-- ═══ демо-доступ ═══ -->', '  <!-- ═══ финал ═══ -->', `  <!-- ═══ демо-доступ ═══ -->
   <section class="access" id="access">
     <div class="in">
-      <div>
+      <div style="grid-column:1/-1;max-width:52rem">
         <div class="eyebrow">Онлайн-демо</div>
         <h2>Демо-прототип без входа и установки</h2>
         <p class="lead">Интерактивный прототип с данными демо-компании «Медок»: чек-лист, отметки шагов, сортировка требований, ответ ИИ-юриста. Действия сохраняются в браузере. Версия со входом, ролями и базой данных запускается локально — инструкция в README.</p>
@@ -50,18 +50,6 @@ cut('  <!-- ═══ демо-доступ ═══ -->', '  <!-- ═══ ф
           <a class="btn" href="demo/">Открыть демо-прототип</a>
           <a class="btn g" href="https://github.com/IanaIva/bazis-compliance#readme">Инструкция запуска</a>
         </div>
-      </div>
-      <div class="creds">
-        <h3>Что проверить в демо</h3>
-        <table>
-          <thead><tr><th>Раздел</th><th>Сценарий</th></tr></thead>
-          <tbody>
-            <tr><td>Чек-лист</td><td>Отметить шаг — прогресс сохранится в браузере</td></tr>
-            <tr><td>Все требования</td><td>Сортировка по риску и по актуальности, можно скрыть выполненные</td></tr>
-            <tr><td>Вопрос ИИ-юристу</td><td>Ответ по базе НПА со ссылкой на статью</td></tr>
-          </tbody>
-        </table>
-        <p>Демо-данные вымышлены. Код проекта — в репозитории на GitHub.</p>
       </div>
     </div>
   </section>
@@ -91,12 +79,13 @@ fs.writeFileSync(path.join(OUT, 'index.html'), html);
 fs.copyFileSync(PROTOTYPE, path.join(OUT, 'demo', 'index.html'));
 // В ранней сборке стенда рядом лежали отдельные boot.js и demo-api.js — теперь они внутри index.html.
 for (const old of ['boot.js', 'demo-api.js']) fs.rmSync(path.join(OUT, 'demo', old), { force: true });
+// питч — личный материал для выступления, на сайте не публикуется
+fs.rmSync(path.join(OUT, 'dz4-pitch.pdf'), { force: true });
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 
 const docs = [
   ['ДЗ4_Базис.Комплаенс_отчёт.pdf', 'dz4-report.pdf'],
   ['ДЗ4_Базис.Комплаенс_презентация.pdf', 'dz4-presentation.pdf'],
-  ['Базис.Комплаенс_питч_10_мин.pdf', 'dz4-pitch.pdf'],
 ];
 for (const [src, dst] of docs) {
   const p = path.join(DOCS, src);
