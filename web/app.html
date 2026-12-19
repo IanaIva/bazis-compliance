@@ -1066,7 +1066,9 @@ const row = (host, html) => { const d = document.createElement('div'); d.classNa
 const STEPS = [['ГОСУСЛУГИ · ЕСИА','ВХОД ВЫПОЛНЕН',4],['ЕГРЮЛ','ООО «ЗЕРНО» · ИНН 77•• •••418',4.7],['ОКВЭД','56.10 · ОБЩЕСТВЕННОЕ ПИТАНИЕ',5.4],['РОЛЬ','ВЛАДЕЛЕЦ',6],['ПАРАМЕТРЫ','12 СОТР. · АРЕНДА 84 М² · БЕЗ ЛИЦЕНЗИЙ',6.6]];
 const stepEls = STEPS.map((s, i) => { const d = row($('steps'), `<span class="n">0${i + 1}</span><span>${s[0]}<i></i></span><span class="ctag"></span>`); return {d, i:d.querySelector('i'), tag:d.querySelector('.ctag')}; });
 // группы требований и персональный перечень приходят с сервера: правила + классификатор применимости
-const REQ = BOOT.groups.map(g => [g.title, g.law, 0, 0, 'rec']);
+// Группы берём из GRPS — того же отфильтрованного списка, что и ведомства на макете (AG):
+// иначе у отраслей без «только медицинских» групп остаётся лишняя группа без ведомства и hud падает.
+const REQ = GRPS.map(g => [g.title, g.law, 0, 0, 'rec']);
 const RI = BOOT.reqs.map(r => ({...r, st:r.sev}));
 let curSi = 0;
 const stOf = k => chkAll(k) ? 'ok' : RI[k].st;
@@ -1083,7 +1085,7 @@ const grpOf = i => i === null ? null : RI[i].g;
 REQ.forEach((r, g) => { const l = itemsOf(g); r[3] = l.length; r[2] = l.filter(i => RI[i].st === 'ok').length; });
 const NRISK = nRisk();
 
-const REQX = BOOT.groups.map(g => ({law:g.law, what:g.what, who:g.who}));
+const REQX = GRPS.map(g => ({law:g.law, what:g.what, who:g.who}));
 const INSP = [];
 const grpEls = [], reqEls = [];
 REQ.forEach((r, g) => {
@@ -1435,7 +1437,7 @@ const pop = $('pop'), popc = $('popc');
 let popMeta = null, popAnchor = null, popW = null;
 const closePop = () => { popMeta = null; selAg = null; selReq = null; pop.classList.remove('show'); $('pl').setAttribute('opacity', 0); $('pc').setAttribute('opacity', 0); };
 pop.querySelector('.px').onclick = closePop;
-const RT = BOOT.groups.map(g => g.topic);
+const RT = GRPS.map(g => g.topic);
 const cap1 = t => RT[REQ.findIndex(r => r[0] === t)] || t;
 const pillSt = s => playT < 9.6 ? ['ПРОФИЛЬ НЕ НАСТРОЕН', 'idle'] : s === 'risk' ? ['РИСК ШТРАФА', 'hot'] : s === 'rec' ? ['РЕКОМЕНДАЦИЯ', 'idle'] : ['ВЫПОЛНЕНО', ''];
 const rqRows = (l, cur) => l.map(k => { const [pt, pc] = pillSt(stOf(k)); return `<button type="button" class="rq${k === cur ? ' cur' : ''}" data-r="${k}"><span>${String(k + 1).padStart(2, '0')} · ${RI[k].t}<br><small style="font-weight:400;color:var(--mid);font-size:.76rem">${RI[k].law}</small></span><span class="pill ${pc}">${pt}</span></button>`; }).join('');
